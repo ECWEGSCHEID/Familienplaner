@@ -119,6 +119,7 @@ nav a{position:relative}.ndot{position:absolute;top:6px;right:calc(50% - 20px);w
 .lmsg{min-height:20px;margin:0;text-align:center;font-size:14px;color:#ffb45a}
 .lockicon{width:64px;height:64px;margin:0 auto;border-radius:20px;display:grid;place-items:center;background:linear-gradient(180deg,#4d91ff,#1d5fdc);box-shadow:0 8px 24px rgba(29,95,220,.5)}
 .lockicon svg{width:32px;height:32px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nwr{display:flex;align-items:center;gap:4px}.nwr .nw{flex:1}
 .news{display:flex;flex-direction:column;gap:8px}
 .nw{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);text-align:left}
 .nw.new{border-color:var(--blue2);box-shadow:0 0 0 1px var(--blue2)}
@@ -481,7 +482,9 @@ function newsText(n){const w=member(n.by)?.name||'Jemand';
   if(n.type==='test')return 'Test-Nachricht: Push funktioniert auf diesem Gerät.';
   if(n.type==='week')return `${w} hat den Speiseplan ab ${fmt(parse(n.date),{day:'numeric',month:'short'})} gefüllt (${n.n} Mahlzeiten)`;
   return `${w} hat für ${when(n)} „${n.dish}“ eingetragen`}
-const forMe=n=>!mine(n)&&(!Array.isArray(n.to)||!n.to.length||(!!me&&n.to.includes(me)));
+let hidN=new Set();try{hidN=new Set(JSON.parse(localStorage.getItem('fp-hidden')||'[]'))}catch(e){}
+function hideNews(ids){ids.forEach(i=>hidN.add(i));const keep=new Set(S.news.map(n=>n.id));hidN=new Set([...hidN].filter(i=>keep.has(i)||ids.includes(i)));try{localStorage.setItem('fp-hidden',JSON.stringify([...hidN]))}catch(e){}checkNews()}
+const forMe=n=>!hidN.has(n.id)&&!mine(n)&&(!Array.isArray(n.to)||!n.to.length||(!!me&&n.to.includes(me)));
 const unread=()=>S.news.filter(n=>forMe(n)&&(n.t||0)>seen);
 function checkNews(){const u=unread();const b=$('#badge'),d=$('#ndot');
   b.hidden=!u.length;b.textContent=u.length>9?'9+':u.length;d.hidden=!u.length;
@@ -497,8 +500,9 @@ function addNews(o){put('news',uid(),{...o,by:me||'',dev:DEV,t:Date.now()});
   const old=Date.now()-30*864e5;S.news.filter(n=>(n.t||0)<old).forEach(n=>del('news',n.id))}
 function newsModal(){const list=[...S.news].filter(forMe).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,30);
     modal('Neuigkeiten',`${S.members.length&&!member(me)?'<p class="hint" style="margin:0">Tipp: Wähle im Speiseplan bei „Ich bin“ deinen Namen, damit die anderen sehen, wer etwas eingetragen hat.</p>':''}
-  <div class="news">${list.length?list.map(n=>`<button type="button" class="nw${(n.t||0)>seen?' new':''}" data-go="${esc(n.date||today)}"><span class="dot" style="--c:${colOf(n.by)}"></span><span>${esc(newsText(n))}<small>${esc(new Date(n.t||0).toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></span></button>`).join(''):'<p class="empty">Noch keine Neuigkeiten von den anderen.</p>'}</div>
-  <p class="hint">Push-Nachrichten aufs Handy schaltest du unter Einstellungen (Zahnrad) ein.</p>`,null,null);
+  ${list.length?'<div class="acts" style="margin:0;justify-content:flex-end"><button type="button" class="ghost danger" data-nall>Alle löschen</button></div>':''}
+  <div class="news">${list.length?list.map(n=>`<div class="nwr"><button type="button" class="nw${(n.t||0)>seen?' new':''}" data-go="${esc(n.date||today)}"><span class="dot" style="--c:${colOf(n.by)}"></span><span>${esc(newsText(n))}<small>${esc(new Date(n.t||0).toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></span></button><button type="button" class="x" data-ndel="${esc(n.id)}" aria-label="Nachricht löschen">×</button></div>`).join(''):'<p class="empty">Keine Neuigkeiten.</p>'}</div>
+  <p class="hint">Gelöschte Nachrichten verschwinden nur auf diesem Gerät. Push-Nachrichten aufs Handy schaltest du unter Einstellungen (Zahnrad) ein.</p>`,null,null);
   markSeen()}
 /* ---------- Einstellungen & Vorschläge ---------- */
 const cfg=()=>S.settings.find(x=>x.id==='main')||{approvers:[]};
@@ -807,6 +811,8 @@ $('#mb').addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(
   const gp=e.target.closest('[data-gp]');if(gp){try{const o=JSON.parse(gp.dataset.gp);put('settings','main',{...strip(cfg()),loc:{name:String(o.name),lat:+o.lat,lon:+o.lon}});wx=null;toast('Wetter-Ort: '+o.name);$('#geo').innerHTML='';loadWx(true)}catch(err){}return}
   if(e.target.closest('[data-pinchg]')){const a=$('#f_p1').value,b2=$('#f_p2').value;close();changePin(a,b2);return}
   if(e.target.closest('[data-logout]')){close();disablePush();lock('Abgemeldet.');return}
+  const nd=e.target.closest('[data-ndel]');if(nd){hideNews([nd.dataset.ndel]);nd.closest('.nwr').remove();if(!document.querySelector('.nwr')){$('.news').innerHTML='<p class="empty">Keine Neuigkeiten.</p>';document.querySelector('[data-nall]')?.remove()}return}
+  if(e.target.closest('[data-nall]')){hideNews(S.news.filter(forMe).map(n=>n.id));close();toast('Alle Nachrichten gelöscht');return}
   if(e.target.closest('[data-pushtest]')){if(!member(me))return toast('Bitte zuerst „Ich bin“ wählen.');close();put('news',uid(),{type:'test',by:'',dev:'test-'+DEV,t:Date.now(),to:[me]});toast('Test gesendet – App jetzt schließen und warten.');return}
   const pb=e.target.closest('[data-push]');if(pb){const nm=$('#f_me')?.value;if(nm!==undefined&&nm!==me)setMe(nm);close();if(pb.dataset.push==='on')enablePush(false);else disablePush();return}});
 $('#mb').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b||!mv)return;const[id,val]=b.dataset.mv.split('|');if(mv[id]===val)delete mv[id];else mv[id]=val;mvTouched=true;paintMv()});
