@@ -126,6 +126,7 @@ nav a{position:relative}.ndot{position:absolute;top:6px;right:calc(50% - 20px);w
 .nw .dot{width:12px;height:12px;margin-top:6px}
 .nw small{display:block;color:var(--mute);font-size:13px}
 @media(max-width:420px){.status span{display:none}.status{padding:8px}}
+.ver{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;border:1px solid rgba(105,167,255,.45);font-size:12px;font-weight:700;color:#cfe0ff;vertical-align:1px}
 .status.ok i{background:#3ddc84;box-shadow:0 0 8px #3ddc84}.status.err i{background:#ff5a5a}
 nav{display:flex;gap:4px;z-index:6}
 nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mute);text-decoration:none;font-weight:700;font-size:12px;padding:8px 2px;border-radius:14px;min-width:0}
@@ -249,7 +250,7 @@ textarea{min-height:120px;resize:vertical}
 <body>
 <header id="hdr">
   <div class="top">
-    <div><h1>Familien<span>planer</span></h1><p class="sub" id="today"></p></div>
+    <div><h1>Familien<span>planer</span></h1><p class="sub"><span id="today"></span> <span class="ver" id="ver"></span></p></div>
     <div class="hr"><p class="status" id="status"><i></i><span>Testmodus</span></p><button class="bell" id="bell" aria-label="Neuigkeiten"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><b class="badge" id="badge" hidden></b></button><button class="bell" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
   <nav aria-label="Bereiche">
@@ -305,6 +306,10 @@ const FIREBASE_CONFIG = {
 };
 const VAPID_KEY = 'BG8da_0oXTue9S6A65HVV8vxRDveWyi10ITEAqhduoHIaI_Up36WQhHxh64lkXMKKFZl7p7m-pUknAgv8zdfYJ8';
 const FB_VERSION = '10.12.2';
+</script>
+<script>
+/* Versionsnummer – bei jeder Änderung erhöhen */
+const APP_VERSION = '1.0.1';
 </script>
 <script>
 {
@@ -527,7 +532,8 @@ function settingsModal(){const ap=approvers();let push='';try{push=localStorage.
   <h3>Familien-PIN</h3>
   <p class="hint" style="margin:0 0 6px">Nach einer Änderung müssen alle anderen Geräte die neue PIN eingeben – sinnvoll z. B., wenn ein Handy verloren ging.</p>
   <div class="two"><input type="password" id="f_p1" placeholder="Neue PIN" autocomplete="new-password" aria-label="Neue PIN"><input type="password" id="f_p2" placeholder="Wiederholen" autocomplete="new-password" aria-label="Neue PIN wiederholen"></div>
-  <div class="acts" style="margin-top:0"><button type="button" class="ghost" data-pinchg>PIN ändern</button><button type="button" class="ghost danger" data-logout>Abmelden</button></div></div>`,
+  <div class="acts" style="margin-top:0"><button type="button" class="ghost" data-pinchg>PIN ändern</button><button type="button" class="ghost danger" data-logout>Abmelden</button></div>
+  <p class="hint" style="margin-top:14px;text-align:center">Familienplaner Version ${APP_VERSION}</p></div>`,
   ()=>{const nm=$('#f_me').value;if(nm!==me)setMe(nm);
     const sel=[...document.querySelectorAll('.f_ap:checked')].map(x=>x.value);
     if(sel.join()!==ap.join())put('settings','main',{...strip(cfg()),approvers:sel})},null)}
@@ -885,7 +891,7 @@ document.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedT
   if(Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx))return;const n=dx<0?1:-1;if(view()==='kalender')shiftMon(n);else if(view()==='essen')shiftWk(n)},{passive:true});
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
-$('#today').textContent=fmt(new Date(),{weekday:'long',day:'numeric',month:'long'});
+$('#today').textContent=fmt(new Date(),{weekday:'long',day:'numeric',month:'long'});$('#ver').textContent='V '+APP_VERSION;document.title='Familienplaner '+APP_VERSION;
 render();if(famH)openFamily(famH);else lock('');
 }
 </script>
