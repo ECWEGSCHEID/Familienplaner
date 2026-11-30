@@ -66,6 +66,7 @@ nav a{position:relative}.ndot{position:absolute;top:6px;right:calc(50% - 20px);w
 .wxt{font:800 28px/1 "Exo 2",sans-serif;white-space:nowrap}.wxt small{font:600 15px Nunito,sans-serif;color:var(--mute)}
 .wxs{font-size:14px;color:#c5d3ec}.wxs b{color:#8fc1ff}.wxs svg{width:14px;height:14px;fill:none;stroke:#8fc1ff;stroke-width:2;vertical-align:-2px;margin-right:3px}
 @media(max-width:600px){.wxd{grid-template-columns:42px minmax(0,1fr);gap:4px 8px;padding:10px}.wxi{width:42px;height:42px}.wxt{font-size:24px}.wxs{font-size:13px}}
+.wxmore{margin-top:10px}.wxmore summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;color:var(--blue2);font-weight:800;list-style:none}.wxmore summary::-webkit-details-marker{display:none}.wxmore summary::before{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}.wxmore[open] summary::before{transform:rotate(45deg)}
 .wxr{display:flex;gap:6px;margin-top:10px;overflow-x:auto}
 .wxm{flex:1 0 64px;text-align:center;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.03);font-size:13px}
 .wxm svg{width:30px;height:30px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:2px auto}
@@ -477,6 +478,7 @@ function newsText(n){const w=member(n.by)?.name||'Jemand';
   if(n.type==='birthday')return n.days?`In ${n.days} Tagen hat ${n.name} Geburtstag${n.age?` (wird ${n.age})`:''} – Zeit fürs Geschenk!`:`Heute hat ${n.name} Geburtstag${n.age?` – wird ${n.age}`:''}!`;
   if(n.type==='shopping')return `${w} geht ${n.at&&n.at>(n.t||0)+60e3?'um '+new Date(n.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' ':''}einkaufen${n.where?' ('+n.where+')':''} – noch etwas auf die Liste?`;
   if(n.type==='reminder'){const dd=Math.round((parse(n.date)-parse(today))/864e5);return `Erinnerung: ${n.title} – ${dd===0?'heute':dd===1?'morgen':fmt(parse(n.date),{weekday:'short',day:'numeric',month:'short'})}${n.start?' um '+n.start+' Uhr':''}`}
+  if(n.type==='test')return 'Test-Nachricht: Push funktioniert auf diesem Gerät.';
   if(n.type==='week')return `${w} hat den Speiseplan ab ${fmt(parse(n.date),{day:'numeric',month:'short'})} gefüllt (${n.n} Mahlzeiten)`;
   return `${w} hat für ${when(n)} „${n.dish}“ eingetragen`}
 const forMe=n=>!mine(n)&&(!Array.isArray(n.to)||!n.to.length||(!!me&&n.to.includes(me)));
@@ -485,7 +487,11 @@ function checkNews(){const u=unread();const b=$('#badge'),d=$('#ndot');
   b.hidden=!u.length;b.textContent=u.length>9?'9+':u.length;d.hidden=!u.length;
   if(!newsInit){if(FIREBASE_CONFIG&&!fbReady)return;S.news.forEach(n=>notified.add(n.id));newsInit=true;return}
   u.filter(n=>!notified.has(n.id)).forEach(n=>{notified.add(n.id);const t=newsText(n);toast(t);
-    try{if('Notification' in window&&Notification.permission==='granted')new Notification('Familienplaner – Speiseplan',{body:t,tag:n.id})}catch(e){}})}
+    if(document.hidden)showSys(t,n.id)})}
+function showSys(body,tag){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const o={body,tag,icon:'icon-192.png',badge:'icon-192.png'};
+  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification('Familienplaner',o):new Notification('Familienplaner',o)).catch(()=>{});else new Notification('Familienplaner',o)}catch(e){}}
+const pushOn=()=>{try{return !!localStorage.getItem('fp-push')&&'Notification' in window&&Notification.permission==='granted'}catch(e){return false}};
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function markSeen(){seen=Date.now();try{localStorage.setItem('fp-seen',String(seen))}catch(e){}checkNews()}
 function addNews(o){put('news',uid(),{...o,by:me||'',dev:DEV,t:Date.now()});
   const old=Date.now()-30*864e5;S.news.filter(n=>(n.t||0)<old).forEach(n=>del('news',n.id))}
@@ -509,7 +515,8 @@ function settingsModal(){const ap=approvers();let push='';try{push=localStorage.
   ${S.members.length?S.members.map(m=>`<label class="ck"><input type="checkbox" class="f_ap" value="${esc(m.id)}"${ap.includes(m.id)?' checked':''}><span class="dot" style="--c:${okC(m.color)}"></span>${esc(m.name)}</label>`).join(''):'<p class="empty">Lege zuerst Personen an.</p>'}
   <h3>Push-Nachrichten auf diesem Gerät</h3>
   <p class="hint" style="margin:0 0 6px">${push?'Aktiv – dieses Gerät bekommt Nachrichten, auch wenn die App geschlossen ist.':FIREBASE_CONFIG?'Aus. Am iPhone geht das nur, wenn die App über „Teilen → Zum Home-Bildschirm“ installiert ist.':'Erst verfügbar, wenn Firebase verbunden ist.'}</p>
-  <button type="button" class="ghost" data-push="${push?'off':'on'}">${push?'Push-Nachrichten ausschalten':'Push-Nachrichten einschalten'}</button>
+  <div class="acts" style="margin-top:0"><button type="button" class="ghost" data-push="${push?'off':'on'}">${push?'Push-Nachrichten ausschalten':'Push-Nachrichten einschalten'}</button>${push?'<button type="button" class="ghost" data-pushtest>Test-Nachricht senden</button>':''}</div>
+  ${push?'<p class="hint" style="margin:4px 0 0">Der Test schickt eine Nachricht an alle Geräte von dir. Am besten danach die App schließen – sie sollte in wenigen Sekunden als Mitteilung erscheinen.</p>':''}
   <h3>Ort für das Wetter</h3>
   <p class="hint" style="margin:0 0 6px">${cfg().loc?`Aktuell: <b>${esc(cfg().loc.name)}</b>`:'Noch kein Ort festgelegt.'}</p>
   <div class="two"><input id="f_geo" placeholder="Ort, z. B. Wegscheid" autocomplete="off" aria-label="Ort suchen"><button type="button" class="ghost" data-geo>Suchen</button></div><div class="geo" id="geo"></div>
@@ -567,7 +574,8 @@ const WXI={sun:'<circle cx="12" cy="12" r="4.5" stroke="#ffc83d"/><path stroke="
 function wmo(c){c=+c;if(c===0)return['sun','Sonnig'];if(c<=2)return['part','Heiter bis wolkig'];if(c===3)return['cloud','Bewölkt'];if(c<=48)return['fog','Nebel'];
   if(c<=57)return['rain','Nieselregen'];if(c<=67)return['rain','Regen'];if(c<=77)return['snow','Schnee'];if(c<=82)return['rain','Regenschauer'];if(c<=86)return['snow','Schneeschauer'];return['storm','Gewitter']}
 const wxSvg=c=>`<svg viewBox="0 0 24 24" aria-hidden="true">${WXI[wmo(c)[0]]}</svg>`;
-let wx=null,wxBusy=false,wxErr='';
+let wx=null,wxBusy=false,wxErr='',wxOpen=false;
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('wxmore'))wxOpen=e.target.open},true);
 async function loadWx(force){const L=cfg().loc;if(!L||wxBusy)return;const k=L.lat+','+L.lon;
   if(!force&&wx&&wx.k===k&&Date.now()-wx.t<30*60e3)return;
   try{const c=JSON.parse(localStorage.getItem('fp-wx')||'null');if(!force&&c&&c.k===k&&Date.now()-c.t<30*60e3){wx=c;setTimeout(()=>{if(view()==='heute')render()});return}}catch(e){}
@@ -584,7 +592,7 @@ function wxCard(){const L=cfg().loc;
   const d=wx.d,day=(i,lbl,cls)=>{const[,t]=wmo(d.weather_code[i]);return `<div class="wxd ${cls}"><span class="wl">${lbl}</span><span class="wxi">${wxSvg(d.weather_code[i])}</span><span><span class="wxt">${Math.round(d.temperature_2m_max[i])}° <small>/ ${Math.round(d.temperature_2m_min[i])}°</small></span><span class="wxs" style="display:block">${t}</span><span class="wxs" style="display:block" title="Regenwahrscheinlichkeit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 18 0zM12 12v7a2 2 0 0 1-4 0"/></svg><b>${d.precipitation_probability_max[i]??0} %</b>${d.precipitation_sum[i]?` · ${String(d.precipitation_sum[i]).replace('.',',')} mm`:''}</span></span></div>`};
   const strip=[2,3,4,5,6].filter(i=>d.time[i]).map(i=>`<div class="wxm">${esc(fmt(parse(d.time[i]),{weekday:'short'}))}${wxSvg(d.weather_code[i])}<b>${Math.round(d.temperature_2m_max[i])}°</b> <span style="color:var(--mute)">${Math.round(d.temperature_2m_min[i])}°</span></div>`).join('');
   return `<div class="card"><div class="ch"><h3>Wetter · ${esc(L.name)}</h3><span class="hint" style="margin:0">jetzt ${Math.round(wx.cur?.temperature_2m??d.temperature_2m_max[0])}°</span></div>
-  <div class="wx">${day(0,'Heute','')}${day(1,'Morgen','tm')}</div><div class="wxr">${strip}</div>
+  <div class="wx">${day(0,'Heute','')}${day(1,'Morgen','tm')}</div><details class="wxmore"${wxOpen?' open':''}><summary>Restliche Woche</summary><div class="wxr">${strip}</div></details>
   <p class="hint">Wetterdaten: Open-Meteo.com</p></div>`}
 
 /* ---------- Geburtstage ---------- */
@@ -689,6 +697,7 @@ function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
   const open=S.items.filter(i=>!i.done),props=S.proposals.filter(p=>p.status==='open');
   $('#v-heute').innerHTML=`<div class="home">
   <div class="hello span"><h2>${esc(greet)}</h2><p>${esc(fmt(new Date(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p></div>
+  ${FIREBASE_CONFIG&&S.members.length&&!pushOn()?`<div class="card span" style="border-color:#f2a541"><div class="ch"><h3>Mitteilungen sind auf diesem Gerät aus</h3></div><p style="margin:0 0 12px">${isIOS&&!standalone?'Am iPhone gehen Mitteilungen nur, wenn die App über Teilen → „Zum Home-Bildschirm“ installiert ist und vom Stadler-Icon aus geöffnet wird.':'Damit Nachrichten auch ankommen, wenn die App geschlossen ist, hier einschalten.'}</p>${isIOS&&!standalone?'':'<button class="pri" data-pushon>Mitteilungen einschalten</button>'}</div>`:''}
   ${S.members.length?'':`<div class="card span" style="border-color:var(--blue2)"><div class="ch"><h3>Willkommen!</h3></div><p style="margin:0 0 12px">Legt zuerst eure Familienmitglieder an – jede Person bekommt eine eigene Farbe für Termine, Essen und Bewertungen.</p><button class="pri" data-mem="">+ Person hinzufügen</button></div>`}
   ${bds.length?`<div class="span">${bds.map(bdRow).join('')}</div>`:''}
   <div class="card"><div class="ch"><h3>Heute</h3><a class="lnk" href="#kalender">Kalender</a></div><div class="list">${tdy.length?tdy.map(evItem).join(''):'<p class="empty">Heute keine Termine.</p>'}</div>
@@ -798,6 +807,7 @@ $('#mb').addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(
   const gp=e.target.closest('[data-gp]');if(gp){try{const o=JSON.parse(gp.dataset.gp);put('settings','main',{...strip(cfg()),loc:{name:String(o.name),lat:+o.lat,lon:+o.lon}});wx=null;toast('Wetter-Ort: '+o.name);$('#geo').innerHTML='';loadWx(true)}catch(err){}return}
   if(e.target.closest('[data-pinchg]')){const a=$('#f_p1').value,b2=$('#f_p2').value;close();changePin(a,b2);return}
   if(e.target.closest('[data-logout]')){close();disablePush();lock('Abgemeldet.');return}
+  if(e.target.closest('[data-pushtest]')){if(!member(me))return toast('Bitte zuerst „Ich bin“ wählen.');close();put('news',uid(),{type:'test',by:'',dev:'test-'+DEV,t:Date.now(),to:[me]});toast('Test gesendet – App jetzt schließen und warten.');return}
   const pb=e.target.closest('[data-push]');if(pb){const nm=$('#f_me')?.value;if(nm!==undefined&&nm!==me)setMe(nm);close();if(pb.dataset.push==='on')enablePush(false);else disablePush();return}});
 $('#mb').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b||!mv)return;const[id,val]=b.dataset.mv.split('|');if(mv[id]===val)delete mv[id];else mv[id]=val;mvTouched=true;paintMv()});
 
@@ -856,6 +866,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,.row');if
   else if('bd' in D)bdModal(D.bd);
   else if('plan' in D)planModal();
   else if('shopgo' in D)shopModal();
+  else if('pushon' in D)enablePush(false);
   else if(D.open==='gear')settingsModal();
   else if('toshop' in D)weekToShop();
   else if(D.rm)del('items',D.rm);
