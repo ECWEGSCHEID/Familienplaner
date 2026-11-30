@@ -102,6 +102,13 @@ nav a{position:relative}.ndot{position:absolute;top:6px;right:calc(50% - 20px);w
 .phbox{display:flex;align-items:center;gap:12px}.phbox img{width:96px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .filebtn{position:relative;overflow:hidden;display:inline-grid;place-items:center}.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
 .geo{display:flex;flex-direction:column;gap:6px;margin-top:6px}.geo button{text-align:left}
+.item.hol{cursor:default;background:linear-gradient(90deg,rgba(255,200,61,.12),rgba(255,200,61,.02));border-color:rgba(255,200,61,.35)}
+.item.hol .time{color:#ffc83d;font-size:15px}
+.cell.hol .n{color:#ffc83d}.cell.today.hol .n{color:#fff}
+.shopbar{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;margin-bottom:12px;background:linear-gradient(90deg,rgba(61,220,132,.16),rgba(61,220,132,.03));border:1px solid rgba(61,220,132,.45)}
+.shopbar svg{width:28px;height:28px;flex:none;fill:none;stroke:#3ddc84;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shopbar b{display:block}.shopbar small{color:#b9f0d0;font-size:13px}
+.remi{display:inline-flex;align-items:center;gap:3px}.remi svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-2px}
 .lock{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,rgba(47,123,255,.35),rgba(47,123,255,0) 55%),var(--carbon)}
 .lock[hidden]{display:none}
 .lockbox{width:min(400px,100%);display:flex;flex-direction:column;gap:12px;padding:26px 22px;border:1px solid rgba(105,167,255,.35);border-radius:22px;background:rgba(10,15,24,.88);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(47,123,255,.15)}
@@ -442,8 +449,21 @@ function occurs(e,ds){if(e.date===ds)return true;if(!e.rep||e.rep==='none'||ds<e
   if(e.rep==='week')return a.getDay()===b.getDay();
   if(e.rep==='month')return a.getDate()===b.getDate();
   if(e.rep==='year')return a.getDate()===b.getDate()&&a.getMonth()===b.getMonth();return false}
-const evOn=ds=>[...bdEv(ds),...S.events.filter(e=>occurs(e,ds)).sort((x,y)=>(x.start||'00').localeCompare(y.start||'00'))];
-const evItem=e=>{if(e.bd)return `<button class="item" data-bd="${esc(e.bd)}" style="--c:${BDC}"><span class="time" style="color:#ff8fb1">${CAKE.replace('<svg','<svg style="width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8"')}</span><span><b>${esc(e.title)}</b><small>Geburtstag</small></span></button>`;const mm=member(e.who);return `<button class="item" data-ev="${esc(e.id)}" style="--c:${colOf(e.who)}"><span class="time">${esc(e.start||'Ganztags')}${e.end?`<small>bis ${esc(e.end)}</small>`:''}</span><span><b>${esc(e.title)}</b><small>${esc([mm?mm.name:'Alle',e.rep&&e.rep!=='none'?REP[e.rep]:'',e.note].filter(Boolean).join(' · '))}</small></span></button>`};
+/* ---------- Feiertage Oberösterreich ---------- */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+const HOLC={};
+function holYear(y){if(HOLC[y])return HOLC[y];const o={},E=easter(y),add=(d,n,k)=>{o[ymd(d)]={n,k}};const F=(m,d,n,k)=>add(new Date(y,m-1,d),n,k||'g');
+  F(1,1,'Neujahr');F(1,6,'Heilige Drei Könige');add(addD(E,0),'Ostersonntag','f');add(addD(E,1),'Ostermontag','g');F(5,1,'Staatsfeiertag');F(5,4,'Hl. Florian (Landespatron OÖ)','s');
+  add(addD(E,39),'Christi Himmelfahrt','g');add(addD(E,49),'Pfingstsonntag','f');add(addD(E,50),'Pfingstmontag','g');add(addD(E,60),'Fronleichnam','g');
+  F(8,15,'Mariä Himmelfahrt');F(10,26,'Nationalfeiertag');F(11,1,'Allerheiligen');F(11,2,'Allerseelen','s');F(12,8,'Mariä Empfängnis');F(12,24,'Heiliger Abend','x');F(12,25,'Christtag');F(12,26,'Stefanitag');F(12,31,'Silvester','x');
+  return HOLC[y]=o}
+const holOn=ds=>holYear(+ds.slice(0,4))[ds];
+const HOLK={g:'Feiertag',f:'Feiertag',s:'schulfrei',x:'Hinweis'};
+function holEv(ds){const h=holOn(ds);return h?[{id:'h-'+ds,hol:1,title:h.n,kind:h.k,start:'',who:'',c:'#ffc83d'}]:[]}
+const REM={'':'Keine Erinnerung','0':'Zur Startzeit','15':'15 Min. vorher','30':'30 Min. vorher','60':'1 Std. vorher','120':'2 Std. vorher','1440':'1 Tag vorher','eve':'Am Vortag um 19:00','morn':'Am selben Tag um 7:00'};
+const BELL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>';
+const evOn=ds=>[...holEv(ds),...bdEv(ds),...S.events.filter(e=>occurs(e,ds)).sort((x,y)=>(x.start||'00').localeCompare(y.start||'00'))];
+const evItem=e=>{if(e.hol)return `<div class="item hol" style="--c:#ffc83d"><span class="time">${HOLK[e.kind]||'Hinweis'}</span><span><b>${esc(e.title)}</b><small>${e.kind==='s'?'Schulfrei in Oberösterreich':e.kind==='g'?'Gesetzlicher Feiertag':''}</small></span></div>`;if(e.bd)return `<button class="item" data-bd="${esc(e.bd)}" style="--c:${BDC}"><span class="time" style="color:#ff8fb1">${CAKE.replace('<svg','<svg style="width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8"')}</span><span><b>${esc(e.title)}</b><small>Geburtstag</small></span></button>`;const mm=member(e.who);return `<button class="item" data-ev="${esc(e.id)}" style="--c:${colOf(e.who)}"><span class="time">${esc(e.start||'Ganztags')}${e.end?`<small>bis ${esc(e.end)}</small>`:''}</span><span><b>${esc(e.title)}</b><small>${esc([mm?mm.name:'Alle',e.rep&&e.rep!=='none'?REP[e.rep]:'',e.note].filter(Boolean).join(' · '))}${e.remind?` · <span class="remi">${BELL}${esc(REM[e.remind]||'')}</span>`:''}</small></span></button>`};
 
 /* ---------- Ansichten ---------- */
 /* ---------- Neuigkeiten ---------- */
@@ -455,6 +475,8 @@ function newsText(n){const w=member(n.by)?.name||'Jemand';
   if(n.type==='accepted')return `${w} hat deinen Vorschlag „${n.dish}“ für ${when(n)} übernommen`;
   if(n.type==='rejected')return `${w} hat deinen Vorschlag „${n.dish}“ abgelehnt`;
   if(n.type==='birthday')return n.days?`In ${n.days} Tagen hat ${n.name} Geburtstag${n.age?` (wird ${n.age})`:''} – Zeit fürs Geschenk!`:`Heute hat ${n.name} Geburtstag${n.age?` – wird ${n.age}`:''}!`;
+  if(n.type==='shopping')return `${w} geht ${n.at&&n.at>(n.t||0)+60e3?'um '+new Date(n.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' ':''}einkaufen${n.where?' ('+n.where+')':''} – noch etwas auf die Liste?`;
+  if(n.type==='reminder'){const dd=Math.round((parse(n.date)-parse(today))/864e5);return `Erinnerung: ${n.title} – ${dd===0?'heute':dd===1?'morgen':fmt(parse(n.date),{weekday:'short',day:'numeric',month:'short'})}${n.start?' um '+n.start+' Uhr':''}`}
   if(n.type==='week')return `${w} hat den Speiseplan ab ${fmt(parse(n.date),{day:'numeric',month:'short'})} gefüllt (${n.n} Mahlzeiten)`;
   return `${w} hat für ${when(n)} „${n.dish}“ eingetragen`}
 const forMe=n=>!mine(n)&&(!Array.isArray(n.to)||!n.to.length||(!!me&&n.to.includes(me)));
@@ -643,6 +665,20 @@ function planModal(){if(!S.dishes.length)return toast('Lege zuerst ein paar Reze
     put('news',uid(),{type:'week',n:slots.length,date:w0,by:me||'',dev:DEV,t:Date.now(),to:[]});
     toast(`${slots.length} Mahlzeiten eingetragen – einfach antippen zum Ändern.`)},null)}
 
+/* ---------- Ich gehe einkaufen ---------- */
+const CART='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12l2-8H6.2"/></svg>';
+function shopTrip(){const lim=Date.now()-3*3600e3;return S.news.filter(n=>n.type==='shopping'&&(n.t||0)>lim).sort((a,b)=>(b.t||0)-(a.t||0))[0]}
+function shopBanner(){const n=shopTrip();if(!n)return '';const own=n.dev===DEV||(me&&n.by===me);const w=member(n.by)?.name||'Jemand';
+  const when=n.at&&n.at>Date.now()?'um '+new Date(n.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'gerade';
+  return `<div class="shopbar">${CART}<span><b>${own?'Du gehst':esc(w)+' geht'} ${when} einkaufen${n.where?' · '+esc(n.where):''}</b><small>${own?'Die anderen wurden benachrichtigt. Neue Einträge siehst du hier sofort.':'Noch etwas gebraucht? Einfach unten auf die Liste setzen.'}</small></span></div>`}
+function shopModal(){const ask=!member(me);
+  modal('Ich gehe einkaufen',`<p class="hint" style="margin:0">Alle anderen bekommen eine Nachricht und können noch schnell etwas auf die Liste setzen.</p>
+  ${ask?`<label>Wer geht?<select id="f_by">${S.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>`:''}
+  <label>Wohin? (optional)<input id="f_wo" list="shops" placeholder="z. B. Spar, Hofer, Billa, dm" autocomplete="off"></label><datalist id="shops">${['Spar','Hofer','Billa','Lidl','Penny','Unimarkt','dm','Bipa','Baumarkt','Apotheke'].map(x=>`<option value="${x}">`).join('')}</datalist>
+  <label>Wann?<select id="f_wn"><option value="0">Jetzt gleich</option><option value="15">In 15 Minuten</option><option value="30">In 30 Minuten</option><option value="60">In 1 Stunde</option><option value="120">In 2 Stunden</option></select></label>`,
+  ()=>{const by=ask?($('#f_by')?.value||''):me;const tm=Date.now();
+    put('news',uid(),{type:'shopping',where:v('f_wo'),at:tm+(+v('f_wn'))*60e3,by,dev:DEV,t:tm,to:[]});toast('Die anderen wurden benachrichtigt.')},null,'Allen Bescheid geben')}
+
 /* ---------- Startseite ---------- */
 function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
   const greet=(h<11?'Guten Morgen':h<17?'Hallo':'Guten Abend')+(nm?`, ${nm}`:'');
@@ -660,7 +696,7 @@ function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
   ${wxCard()}
   <div class="card"><div class="ch"><h3>Essen heute</h3><a class="lnk" href="#essen">Speiseplan</a></div><div class="hm">${mealRow('m','Mittag')}${mealRow('a','Abend')}</div>
     ${props.length&&canDecide()?`<p class="hint" style="margin-top:10px"><a class="lnk" href="#essen">${props.length} offene${props.length>1?'':'r'} Vorschlag${props.length>1?'e':''} ansehen</a></p>`:''}</div>
-  <div class="card"><div class="ch"><h3>Einkaufsliste</h3><a class="lnk" href="#einkauf">${open.length} offen</a></div>
+  <div class="card"><div class="ch"><h3>Einkaufsliste</h3><a class="lnk" href="#einkauf">${open.length} offen</a></div>${shopBanner()}
     ${open.length?`<div class="mini">${open.slice(0,10).map(i=>`<span>${esc(i.name)}</span>`).join('')}${open.length>10?`<span>+${open.length-10}</span>`:''}</div>`:'<p class="empty">Alles erledigt.</p>'}</div>
   </div>`}
 
@@ -680,7 +716,7 @@ function render(){const v=view();checkNews();
 function renderCal(){const y=cur.getFullYear(),m=cur.getMonth();
   const start=monday(new Date(y,m,1)),last=new Date(y,m+1,0);let cells='',d=start;
   while(d<=last||d.getDay()!==1){const ds=ymd(d),ev=evOn(ds);
-    cells+=`<button class="cell${d.getMonth()!==m?' out':''}${ds===today?' today':''}${ds===sel?' sel':''}" data-d="${ds}" aria-label="${esc(fmt(d,{weekday:'long',day:'numeric',month:'long'}))}, ${ev.length} Termine"><span class="n">${d.getDate()}</span><span class="evs">${ev.slice(0,3).map(e=>`<span class="ev" style="--c:${e.c||colOf(e.who)}">${esc(e.start?e.start+' ':'')}${esc(e.title)}</span>`).join('')}${ev.length>3?`<span class="more">+${ev.length-3}</span>`:''}</span></button>`;
+    cells+=`<button class="cell${d.getMonth()!==m?' out':''}${holOn(ds)&&holOn(ds).k!=='x'?' hol':''}${ds===today?' today':''}${ds===sel?' sel':''}" data-d="${ds}" aria-label="${esc(fmt(d,{weekday:'long',day:'numeric',month:'long'}))}, ${ev.length} Termine"><span class="n">${d.getDate()}</span><span class="evs">${ev.slice(0,3).map(e=>`<span class="ev" style="--c:${e.c||colOf(e.who)}">${esc(e.start?e.start+' ':'')}${esc(e.title)}</span>`).join('')}${ev.length>3?`<span class="more">+${ev.length-3}</span>`:''}</span></button>`;
     d=addD(d,1)}
   const list=evOn(sel);
   $('#v-kalender').innerHTML=`<div class="cal"><div class="card" id="swipe"><div class="bar"><button class="nb" data-mon="-1" aria-label="Vorheriger Monat">‹</button><h2>${esc(fmt(cur,{month:'long',year:'numeric'}))}</h2><button class="ghost" data-mon="0">Heute</button><button class="nb" data-mon="1" aria-label="Nächster Monat">›</button></div>
@@ -727,7 +763,7 @@ function renderMeals(){const end=addD(wk,6);const kw=(()=>{const t=addD(wk,3),j=
 function renderShop(){const it=S.items;const open=it.filter(x=>!x.done).length,done=it.length-open;
   const groups=CATS.map(c=>{const g=it.filter(x=>(CATS.includes(x.cat)?x.cat:'Sonstiges')===c).sort((a,b)=>(a.done-b.done)||((a.t||0)-(b.t||0)));
     return g.length?`<div class="grp"><h3>${c}</h3>${g.map(x=>`<div class="row${x.done?' done':''}" data-it="${esc(x.id)}"><button class="chk" aria-label="${esc(x.name)} abhaken" aria-pressed="${!!x.done}"></button><span class="nm">${esc(x.name)}</span><span class="q">${esc(x.qty)}</span><button class="x" data-rm="${esc(x.id)}" aria-label="${esc(x.name)} entfernen">×</button></div>`).join('')}</div>`:''}).join('');
-  $('#v-einkauf').innerHTML=`<div class="bar"><h2>Einkaufsliste</h2><span class="hint" style="margin:0">${open} offen${done?` · ${done} erledigt`:''}</span></div>
+  $('#v-einkauf').innerHTML=`<div class="bar"><h2>Einkaufsliste</h2><span class="hint" style="margin:0">${open} offen${done?` · ${done} erledigt`:''}</span></div>${shopBanner()||'<button class="pri" data-shopgo style="width:100%;margin-bottom:14px">Ich gehe einkaufen</button>'}
   <form class="addf" id="af"><input id="an" placeholder="Was fehlt? z. B. Milch" aria-label="Artikel" autocomplete="off" enterkeyhint="done"><input id="aq" placeholder="Menge" aria-label="Menge"><select id="ac" aria-label="Kategorie"><option value="">Kategorie auto</option>${CATS.map(c=>`<option>${c}</option>`).join('')}</select><button class="pri">Hinzufügen</button></form>
   ${groups||'<p class="empty">Die Liste ist leer. Artikel oben eintragen oder Zutaten aus dem Speiseplan übernehmen.</p>'}
   ${done?`<div class="bar" style="margin-top:14px"><button class="ghost" data-clear>Erledigte entfernen (${done})</button></div>`:''}`;
@@ -740,7 +776,7 @@ function splitIng(l){const m=l.match(/^([\d.,/½¼¾]+\s*(?:g|kg|ml|l|el|tl|stk\
 
 /* ---------- Fenster ---------- */
 let mSave=null,mDel=null;
-function modal(title,body,onSave,onDel){mv=null;mvTouched=false;$('#mf .pri').hidden=!onSave;$('#mcan').textContent=onSave?'Abbrechen':'Schließen';$('#mt').textContent=title;$('#mb').innerHTML=body;mSave=onSave;mDel=onDel;const b=$('#mdel');b.hidden=!onDel;delete b.dataset.sure;b.textContent='Löschen';$('#ov').hidden=false;document.body.style.overflow='hidden';
+function modal(title,body,onSave,onDel,saveLbl){mv=null;mvTouched=false;$('#mf .pri').hidden=!onSave;$('#mf .pri').textContent=saveLbl||'Speichern';$('#mcan').textContent=onSave?'Abbrechen':'Schließen';$('#mt').textContent=title;$('#mb').innerHTML=body;mSave=onSave;mDel=onDel;const b=$('#mdel');b.hidden=!onDel;delete b.dataset.sure;b.textContent='Löschen';$('#ov').hidden=false;document.body.style.overflow='hidden';
   if(matchMedia('(min-width:601px)').matches)setTimeout(()=>$('#mb input,#mb select')?.focus(),30)}
 const close=()=>{$('#ov').hidden=true;document.body.style.overflow='';ck=null;if(wl){wl.release().catch(()=>{});wl=null}};
 $('#mf').addEventListener('submit',e=>{e.preventDefault();if(mSave&&mSave()!==false)close()});
@@ -773,8 +809,10 @@ function eventModal(id,ds){const e=S.events.find(x=>x.id===id)||{title:'',date:d
   <div class="two"><label>Datum<input type="date" id="f_d" value="${esc(e.date)}" required></label><label>Wer?<select id="f_w"><option value="">Alle</option>${S.members.map(m=>`<option value="${esc(m.id)}"${m.id===e.who?' selected':''}>${esc(m.name)}</option>`).join('')}</select></label></div>
   <div class="two"><label>Von<input type="time" id="f_s" value="${esc(e.start)}"></label><label>Bis<input type="time" id="f_e" value="${esc(e.end)}"></label></div>
   <label>Wiederholen<select id="f_r">${Object.entries(REP).map(([k,l])=>`<option value="${k}"${k===e.rep?' selected':''}>${l}</option>`).join('')}</select></label>
+  <div class="two"><label>Erinnerung (Push)<select id="f_rm">${Object.entries(REM).map(([k,l])=>`<option value="${k}"${k===(e.remind||'')?' selected':''}>${l}</option>`).join('')}</select></label>
+  <label>Erinnern<select id="f_rt"><option value="who"${e.remindTo!=='all'?' selected':''}>die Person des Termins</option><option value="all"${e.remindTo==='all'?' selected':''}>alle</option></select></label></div>
   <label>Notiz<input id="f_o" value="${esc(e.note)}" placeholder="optional" autocomplete="off"></label>${id&&e.rep&&e.rep!=='none'?'<p class="hint">Änderungen gelten für alle Wiederholungen.</p>':''}`,
-  ()=>{const t=v('f_t'),d=v('f_d');if(!t||!d)return false;put('events',id||uid(),{title:t,date:d,start:v('f_s'),end:v('f_e'),who:v('f_w'),rep:v('f_r'),note:v('f_o')});sel=d},id?()=>del('events',id):null)}
+  ()=>{const t=v('f_t'),d=v('f_d');if(!t||!d)return false;put('events',id||uid(),{title:t,date:d,start:v('f_s'),end:v('f_e'),who:v('f_w'),rep:v('f_r'),note:v('f_o'),remind:v('f_rm'),remindTo:v('f_rt')});sel=d;if(v('f_rm')&&!(()=>{try{return localStorage.getItem('fp-push')}catch(e){}})())toast('Tipp: Damit die Erinnerung ankommt, unter Zahnrad die Push-Nachrichten einschalten.')},id?()=>del('events',id):null)}
 function mealModal(key){const[ds,s]=key.split('_'),x=mealOf(ds,s),dn=x?x.dish:'',d=dishBy(dn);
   modal(`${s==='m'?'Mittagessen':'Abendessen'} · ${fmt(parse(ds),{weekday:'short',day:'numeric',month:'short'})}`,
   `<label>Gericht<input id="f_g" list="dl" value="${esc(dn)}" placeholder="z. B. Spaghetti Bolognese" autocomplete="off"></label><datalist id="dl">${S.dishes.map(d=>`<option value="${esc(d.name)}">`).join('')}</datalist>
@@ -817,6 +855,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,.row');if
   else if(D.rec){const d=S.dishes.find(x=>x.id===D.rec);if(d&&((d.ing||[]).length||d.steps))recipeView(D.rec);else dishModal(D.rec)}
   else if('bd' in D)bdModal(D.bd);
   else if('plan' in D)planModal();
+  else if('shopgo' in D)shopModal();
   else if(D.open==='gear')settingsModal();
   else if('toshop' in D)weekToShop();
   else if(D.rm)del('items',D.rm);
