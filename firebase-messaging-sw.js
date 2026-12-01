@@ -1,4 +1,4 @@
-/* Familienplaner – Service Worker für Push-Mitteilungen (V 1.0.4)
+/* Familienplaner – Service Worker für Push-Mitteilungen (V 1.0.5)
    Zeigt jede eingehende Push-Nachricht selbst an – ohne Firebase-Baustein,
    damit sie auch bei geschlossener App zuverlässig erscheint (z. B. Samsung). */
 
@@ -22,7 +22,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, {
     body,
     icon: d.icon || n.icon || 'icon-192.png',
-    badge: 'icon-192.png',
+    badge: 'badge-96.png',
     tag,
     renotify: !!tag,
     vibrate: [120, 60, 120],

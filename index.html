@@ -309,7 +309,7 @@ const FB_VERSION = '10.12.2';
 </script>
 <script>
 /* Versionsnummer – bei jeder Änderung erhöhen */
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.0.5';
 </script>
 <script>
 {
@@ -496,7 +496,7 @@ function checkNews(){const u=unread();const b=$('#badge'),d=$('#ndot');
   if(!newsInit){if(FIREBASE_CONFIG&&!fbReady)return;S.news.forEach(n=>notified.add(n.id));newsInit=true;return}
   u.filter(n=>!notified.has(n.id)).forEach(n=>{notified.add(n.id);const t=newsText(n);toast(t);
     if(document.hidden)showSys(t,n.id)})}
-function showSys(body,tag){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const o={body,tag,icon:'icon-192.png',badge:'icon-192.png'};
+function showSys(body,tag){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const o={body,tag,icon:'icon-192.png',badge:'badge-96.png'};
   if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification('Familienplaner',o):new Notification('Familienplaner',o)).catch(()=>{});else new Notification('Familienplaner',o)}catch(e){}}
 const pushOn=()=>{try{return !!localStorage.getItem('fp-push')&&'Notification' in window&&Notification.permission==='granted'}catch(e){return false}};
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
