@@ -322,7 +322,7 @@ const FB_VERSION = '10.12.2';
 </script>
 <script>
 /* Versionsnummer – bei jeder Änderung erhöhen */
-const APP_VERSION = '1.0.8';
+const APP_VERSION = '1.0.9';
 </script>
 <script>
 {
@@ -447,8 +447,10 @@ async function enablePush(silent){
   if(!VAPID_KEY)return no('VAPID-Schlüssel fehlt in den Firebase-Einstellungen der Datei.');
   if(!member(me))return no('Bitte zuerst unter Zahnrad bei „Ich bin“ deinen Namen wählen.');
   if(!('serviceWorker' in navigator)||!('Notification' in window)||!('PushManager' in window))return no('Dieses Gerät kann hier keine Push-Nachrichten empfangen. iPhone: zuerst „Zum Home-Bildschirm“ hinzufügen und die App von dort öffnen.');
-  try{step('Erlaubnis am Handy anfragen …');
-    const perm=await Notification.requestPermission();
+  try{step('Erlaubnis am Handy anfragen … (Stand: '+({granted:'erteilt',denied:'blockiert',default:'noch nicht gefragt'}[Notification.permission]||Notification.permission)+')');
+    let perm=Notification.permission;
+    if(perm==='default'){try{perm=await withTO(Notification.requestPermission(),12000,'Erlaubnis')}catch(e){
+      return no(isIOS?'Das iPhone zeigt keine Abfrage. Einstellungen → Mitteilungen → Stadler → „Mitteilungen erlauben“ einschalten und hier nochmal tippen.':'Das Handy zeigt keine Abfrage – Mitteilungen sind für die App am Handy gesperrt. So einschalten: Android-Einstellungen → Apps → „Stadler“ → Benachrichtigungen → „Benachrichtigungen zulassen“ einschalten. Falls „Stadler“ dort fehlt: Apps → Chrome → Benachrichtigungen → erlauben. Danach die App ganz schließen, neu öffnen und hier nochmal tippen.')}}
     if(perm!=='granted')return no(isIOS?'Mitteilungen wurden nicht erlaubt. iPhone: Einstellungen → Mitteilungen → Stadler → „Mitteilungen erlauben“ einschalten, dann hier nochmal versuchen.':'Mitteilungen sind für diese App blockiert. Android: Einstellungen → Apps → Stadler (bzw. Chrome) → Benachrichtigungen → erlauben. Danach nochmal „Push-Nachrichten einschalten“ tippen.');
     step('Erlaubnis erteilt ✓');step('Push-Baustein laden …');
     if(!firebase.messaging)await withTO(loadJs(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-messaging-compat.js`),20000,'Push-Baustein laden');
