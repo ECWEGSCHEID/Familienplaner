@@ -322,7 +322,7 @@ const FB_VERSION = '10.12.2';
 </script>
 <script>
 /* Versionsnummer – bei jeder Änderung erhöhen */
-const APP_VERSION = '1.0.7';
+const APP_VERSION = '1.0.8';
 </script>
 <script>
 {
@@ -437,22 +437,34 @@ async function startFirebase(h){status('Verbinde …');
     if(!netHooked){netHooked=true;addEventListener('offline',()=>mode==='fb'&&status('Offline','err'));addEventListener('online',()=>mode==='fb'&&status('Synchronisiert','ok'))}
   }catch(e){console.error(e);status('Fehler','err');toast('Firebase nicht erreichbar.')}}
 
+const withTO=(p,ms,lbl)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('Zeitüberschreitung bei: '+lbl)),ms))]);
 async function enablePush(silent){
+  const step=t=>{if(!silent&&$('#pstep'))$('#pstep').innerHTML+=`<li>${esc(t)}</li>`};
   const no=t=>{try{localStorage.setItem('fp-pusherr',new Date().toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+': '+t)}catch(e){}
-    if(!silent)modal('Push-Nachrichten',`<p style="margin:0;font-size:17px">${esc(t)}</p>`,null,null)};
+    if(!silent){if($('#pstep'))$('#pstep').insertAdjacentHTML('afterend',`<p class="warn" style="margin:10px 0 0;font-size:16px;font-weight:700">${esc(t)}</p>`);else modal('Push-Nachrichten',`<p style="margin:0;font-size:17px">${esc(t)}</p>`,null,null)}};
+  if(!silent)modal('Push-Nachrichten einschalten','<ol id="pstep" class="hint" style="margin:0;padding-left:20px;font-size:15px;line-height:1.7"></ol>',null,null);
   if(!FIREBASE_CONFIG||mode!=='fb')return no('Push-Nachrichten gehen erst, wenn Firebase verbunden ist.');
   if(!VAPID_KEY)return no('VAPID-Schlüssel fehlt in den Firebase-Einstellungen der Datei.');
-  if(!member(me))return no('Bitte zuerst bei „Ich bin“ deinen Namen wählen.');
+  if(!member(me))return no('Bitte zuerst unter Zahnrad bei „Ich bin“ deinen Namen wählen.');
   if(!('serviceWorker' in navigator)||!('Notification' in window)||!('PushManager' in window))return no('Dieses Gerät kann hier keine Push-Nachrichten empfangen. iPhone: zuerst „Zum Home-Bildschirm“ hinzufügen und die App von dort öffnen.');
-  try{const perm=await Notification.requestPermission();if(perm!=='granted')return no(isIOS?'Mitteilungen wurden nicht erlaubt. iPhone: Einstellungen → Mitteilungen → Stadler → „Mitteilungen erlauben“ einschalten, dann hier nochmal versuchen.':'Mitteilungen sind für diese App blockiert. Android: Einstellungen → Apps → Stadler (bzw. Chrome) → Benachrichtigungen → erlauben. Danach hier nochmal „Push-Nachrichten einschalten“ tippen.');
-    if(!firebase.messaging)await loadJs(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-messaging-compat.js`);
-    const reg=await navigator.serviceWorker.register('firebase-messaging-sw.js?c='+encodeURIComponent(JSON.stringify(FIREBASE_CONFIG)));
-    await navigator.serviceWorker.ready;
-    const token=await firebase.messaging().getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
-    if(!token)return no('Kein Push-Token erhalten.');
+  try{step('Erlaubnis am Handy anfragen …');
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted')return no(isIOS?'Mitteilungen wurden nicht erlaubt. iPhone: Einstellungen → Mitteilungen → Stadler → „Mitteilungen erlauben“ einschalten, dann hier nochmal versuchen.':'Mitteilungen sind für diese App blockiert. Android: Einstellungen → Apps → Stadler (bzw. Chrome) → Benachrichtigungen → erlauben. Danach nochmal „Push-Nachrichten einschalten“ tippen.');
+    step('Erlaubnis erteilt ✓');step('Push-Baustein laden …');
+    if(!firebase.messaging)await withTO(loadJs(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-messaging-compat.js`),20000,'Push-Baustein laden');
+    step('Hintergrund-Dienst einrichten …');
+    const reg=await withTO(navigator.serviceWorker.register('firebase-messaging-sw.js?c='+encodeURIComponent(JSON.stringify(FIREBASE_CONFIG))),15000,'Hintergrund-Dienst einrichten');
+    try{await reg.update()}catch(e){}
+    await withTO(navigator.serviceWorker.ready,15000,'Hintergrund-Dienst starten');
+    step('Geräte-Schlüssel bei Google holen …');
+    const token=await withTO(firebase.messaging().getToken({vapidKey:VAPID_KEY,serviceWorkerRegistration:reg}),25000,'Geräte-Schlüssel holen');
+    if(!token)return no('Kein Geräte-Schlüssel erhalten.');
+    step('Gerät in der Familie anmelden …');
     const old=localStorage.getItem('fp-push');if(old&&old!==token)base.collection('tokens').doc(old).delete().catch(()=>{});
-    await base.collection('tokens').doc(token).set({member:me,dev:DEV,t:Date.now()});
-    localStorage.setItem('fp-push',token);try{localStorage.removeItem('fp-pusherr')}catch(e){}if(!silent){toast('Push-Nachrichten sind auf diesem Gerät aktiv.');render()}
+    await withTO(base.collection('tokens').doc(token).set({member:me,dev:DEV,t:Date.now()}),15000,'Gerät anmelden');
+    localStorage.setItem('fp-push',token);try{localStorage.removeItem('fp-pusherr')}catch(e){}
+    step('Fertig ✓ – Push-Nachrichten sind auf diesem Gerät aktiv.');
+    if(!silent){toast('Push-Nachrichten sind aktiv.');setTimeout(()=>{if($('#pstep'))close();render()},1800)}
   }catch(e){console.error(e);no('Push konnte nicht aktiviert werden: '+(e.code||e.message||e))}}
 async function disablePush(){const t=localStorage.getItem('fp-push');if(!t)return;
   try{if(mode==='fb')await base.collection('tokens').doc(t).delete();if(firebase.messaging)await firebase.messaging().deleteToken()}catch(e){}
@@ -560,7 +572,9 @@ function settingsModal(){const ap=approvers();let push='';try{push=localStorage.
   <p class="hint" style="margin-top:14px;text-align:center">Familienplaner Version ${APP_VERSION}</p></div>`,
   ()=>{const nm=$('#f_me').value;if(nm!==me)setMe(nm);
     const sel=[...document.querySelectorAll('.f_ap:checked')].map(x=>x.value);
-    if(sel.join()!==ap.join())put('settings','main',{...strip(cfg()),approvers:sel})},null)}
+    if(sel.join()!==ap.join())put('settings','main',{...strip(cfg()),approvers:sel})},null,'Fertig');
+  $('#f_me')?.addEventListener('change',e=>{setMe(e.target.value);toast('Gespeichert: Ich bin '+(member(me)?.name||'–'))});
+  document.querySelectorAll('.f_ap').forEach(c=>c.addEventListener('change',()=>{const sel=[...document.querySelectorAll('.f_ap:checked')].map(x=>x.value);put('settings','main',{...strip(cfg()),approvers:sel});toast('Gespeichert')}))}
 function proposalModal(){const ask=!member(me);
   modal('Essen vorschlagen',`<label>Was möchtest du essen?<input id="f_g" list="dl" placeholder="z. B. Pizza" autocomplete="off" required></label><datalist id="dl">${S.dishes.map(d=>`<option value="${esc(d.name)}">`).join('')}</datalist>
   ${ask?`<label>Wer schlägt vor?<select id="f_by">${S.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>`:''}
