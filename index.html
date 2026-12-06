@@ -130,6 +130,18 @@ nav a{position:relative}.ndot{position:absolute;top:6px;right:calc(50% - 20px);w
 .upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:15;width:min(520px,calc(100% - 20px));display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(180deg,#1d5fdc,#1747a8);color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 0 1px rgba(160,200,255,.4)}
 .upd[hidden]{display:none}.upd b{display:block}.upd small{opacity:.85}.upd button{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#fff;color:#1747a8;font-weight:800}
 .upd .ux{background:none;color:#fff;font-size:22px;padding:0 6px}
+.xhead{display:flex;align-items:center;gap:14px;padding:18px;margin-bottom:14px;border-radius:18px;border:1px solid rgba(255,90,90,.45);background:radial-gradient(circle at 90% 20%,rgba(255,200,61,.25),transparent 40%),linear-gradient(135deg,rgba(190,30,45,.55),rgba(120,15,30,.35)),var(--carbon);box-shadow:0 10px 30px rgba(120,10,20,.35)}
+.xhead h2{font-size:clamp(24px,5vw,32px)}.xhead p{margin:2px 0 0;color:#ffd9a8;font-weight:700}
+.xgift{flex:none;width:52px;height:52px;margin-left:auto;display:grid;place-items:center;border-radius:14px;background:rgba(255,200,61,.15);color:#ffc83d}
+.xgift svg,.wst svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.xgift svg{width:32px;height:32px}
+.xcard{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);border-color:rgba(255,90,90,.45);background:linear-gradient(135deg,rgba(190,30,45,.35),rgba(16,23,36,.92))}
+.xcard .xgift{margin-left:0}.xcard b{display:block;font-size:18px}.xcard small{color:#ffd9a8;font-size:13px}
+.xm{border-left:5px solid var(--c)}.xm .dot{background:var(--c)}
+.wish{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);margin-bottom:8px}
+.wish .wt{flex:1 1 200px}.wish b{display:block;font-size:17px}.wish small{display:block;color:var(--mute);font-size:13px}.wish .pa{margin-left:auto;display:flex;gap:6px}
+.wish.taken{opacity:.6}
+.wst{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:800;color:#9fb2d3;background:rgba(255,255,255,.05)}
+.wst svg{width:16px;height:16px}.wst.ok{color:#1d1300;background:#ffc83d}.wst.me{color:#fff;background:#1d8a4e}
 .lock{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,rgba(47,123,255,.35),rgba(47,123,255,0) 55%),var(--carbon)}
 .lock[hidden]{display:none}
 .lockbox{width:min(400px,100%);display:flex;flex-direction:column;gap:12px;padding:26px 22px;border:1px solid rgba(105,167,255,.35);border-radius:22px;background:rgba(10,15,24,.88);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(47,123,255,.15)}
@@ -289,6 +301,7 @@ textarea{min-height:120px;resize:vertical}
   <section id="v-termine" hidden></section>
   <section id="v-essen" hidden></section>
   <section id="v-einkauf" hidden></section>
+  <section id="v-weihnachten" hidden></section>
 </main>
 <button class="fab" id="fab" aria-label="Neu">+</button>
 <div class="ov" id="ov" hidden><form class="sheet" id="mf"><h2 id="mt"></h2><div id="mb" style="display:flex;flex-direction:column;gap:12px"></div>
@@ -331,7 +344,7 @@ const FB_VERSION = '10.12.2';
 </script>
 <script>
 /* Versionsnummer – bei jeder Änderung erhöhen */
-const APP_VERSION = '1.0.12';
+const APP_VERSION = '1.0.13';
 </script>
 <script>
 {
@@ -835,6 +848,42 @@ function aiAsk(){const ing=[...document.querySelectorAll('.f_ai:checked')].map(i
 function aiSave(i){const x=aiRes[i];if(!x)return null;const ex=dishBy(x.name);const id=ex?ex.id:uid();
   put('dishes',id,{...(ex?strip(ex):{}),name:String(x.name).slice(0,120),ing:(x.ingredients||[]).map(String).slice(0,40),steps:(x.steps||[]).map(String).join('\n'),portions:+x.portions||4,time:String(x.time||''),photo:ex?.photo||''});return x.name}
 
+/* ---------- Weihnachtsliste (15. November – 25. Dezember) ---------- */
+const xmasOn=()=>{const d=new Date(),m=d.getMonth()+1,t=d.getDate();return (m===11&&t>=15)||(m===12&&t<=25)};
+const GIFT='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-1.5-3-5-4-5.5-2S9 8 12 8zM12 8c1.5-3 5-4 5.5-2S15 8 12 8z"/></svg>';
+const wishes=()=>S.settings.filter(x=>x.type==='wish'&&member(x.for));
+const xmasDays=()=>{const n=new Date(),x=new Date(n.getFullYear(),11,24);return Math.max(0,Math.ceil((x-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5))};
+const okLink=u=>/^https:\/\/[^\s"'<>]+$/i.test(u||'')?u:'';
+function wishRow(w,mine){const giver=w.giver&&member(w.giver)?w.giver:'';const byMe=giver&&giver===me;
+  const st=mine?(giver?`<span class="wst ok">${GIFT}Dein Wunsch wird erfüllt</span>`:'<span class="wst">noch offen</span>')
+    :(byMe?`<span class="wst me">${GIFT}Du erfüllst diesen Wunsch</span>`:giver?'<span class="wst ok">wird schon erfüllt</span>':'');
+  const btn=mine?`<button class="ghost" data-wedit="${esc(w.id)}">Ändern</button>`
+    :(byMe?`<button class="ghost" data-wgive="${esc(w.id)}">Doch nicht</button>`:giver?'':`<button class="pri" data-wgive="${esc(w.id)}">Ich erfülle ihn</button>`);
+  return `<div class="wish${giver&&!mine&&!byMe?' taken':''}"><div class="wt"><b>${esc(w.title)}</b>${w.note?`<small>${esc(w.note)}</small>`:''}${okLink(w.link)?`<a class="lnk" href="${esc(okLink(w.link))}" target="_blank" rel="noopener" style="min-height:32px;display:inline-flex;align-items:center">Link ansehen</a>`:''}${st}</div><div class="pa">${btn}</div></div>`}
+function renderXmas(){const el=$('#v-weihnachten');
+  if(!xmasOn()){el.innerHTML='<div class="card"><h2>Weihnachtsliste</h2><p class="empty">Die Weihnachtsliste ist von 15. November bis 25. Dezember geöffnet.</p></div>';return}
+  const W=wishes(),mm=member(me);
+  const others=S.members.filter(m=>m.id!==me);
+  el.innerHTML=`<div class="xhead"><div><h2>Weihnachtsliste</h2><p>${xmasDays()?`Noch ${xmasDays()} ${xmasDays()===1?'Tag':'Tage'} bis zum Heiligen Abend`:'Frohe Weihnachten!'}</p></div><span class="xgift">${GIFT}</span></div>
+  ${mm?`<div class="card xmine"><div class="bar"><h2 style="flex:1">Meine Wünsche</h2><button class="pri" data-wadd="${esc(me)}">+ Wunsch</button></div>
+    ${W.filter(w=>w.for===me).sort((a,b)=>(a.t||0)-(b.t||0)).map(w=>wishRow(w,true)).join('')||'<p class="empty">Noch keine Wünsche eingetragen.</p>'}</div>`
+   :'<div class="card"><p class="empty" style="margin:0">Wähle zuerst unter Zahnrad → „Ich bin“ deinen Namen, damit du deine Wünsche eintragen kannst.</p></div>'}
+  ${others.map(m=>{const l=W.filter(w=>w.for===m.id).sort((a,b)=>(a.t||0)-(b.t||0));
+    return `<div class="card xm" style="--c:${okC(m.color)}"><div class="bar"><h2 style="flex:1"><span class="dot" style="display:inline-block;vertical-align:-2px;margin-right:8px"></span>${esc(m.name)}</h2><button class="ghost" data-wadd="${esc(m.id)}" title="Wunsch für ${esc(m.name)} eintragen (z. B. für Kinder)">+ für ${esc(m.name)}</button></div>
+    ${l.map(w=>wishRow(w,false)).join('')||'<p class="empty">Noch keine Wünsche.</p>'}</div>`}).join('')}
+  <p class="hint">Wer einen Wunsch erfüllt, bleibt geheim. Der oder die Wünschende sieht nur „Dein Wunsch wird erfüllt“, alle anderen „wird schon erfüllt“ – so gibt es nichts doppelt.</p>`}
+function wishModal(id,forId){const w=S.settings.find(x=>x.id===id)||{title:'',note:'',link:'',for:forId||me};const who=member(w.for);
+  modal(id?'Wunsch ändern':`Neuer Wunsch${who&&w.for!==me?' für '+who.name:''}`,`<label>Was wünschst du dir?<input id="f_wt" value="${esc(w.title)}" required placeholder="z. B. Lego Technic Bagger" autocomplete="off"></label>
+  <label>Details (optional)<input id="f_wn" value="${esc(w.note||'')}" placeholder="z. B. Größe M, Farbe blau" autocomplete="off"></label>
+  <label>Link (optional)<input id="f_wl" type="url" value="${esc(w.link||'')}" placeholder="https://…" autocomplete="off" inputmode="url"></label>`,
+  ()=>{const t=v('f_wt');if(!t)return false;const l=v('f_wl');if(l&&!okLink(l)){toast('Der Link muss mit https:// beginnen.');return false}
+    put('settings',id||'wish-'+uid(),{...(id?strip(w):{t:Date.now(),giver:''}),type:'wish',for:w.for,title:t.slice(0,150),note:v('f_wn').slice(0,200),link:l})},id?()=>del('settings',id):null)}
+function giveWish(id){const w=S.settings.find(x=>x.id===id);if(!w)return;if(!member(me))return toast('Bitte zuerst unter Zahnrad „Ich bin“ wählen.');if(w.for===me)return;
+  if(w.giver&&w.giver!==me)return toast('Den erfüllt schon jemand anderer.');
+  put('settings',id,{...strip(w),giver:w.giver===me?'':me});toast(w.giver===me?'Freigegeben':'Gemerkt – das bleibt geheim')}
+function xmasCard(){if(!xmasOn())return '';const W=wishes(),my=W.filter(w=>w.for===me),done=my.filter(w=>w.giver).length,mine2=W.filter(w=>w.giver===me).length;
+  return `<a class="card span xcard" href="#weihnachten"><span class="xgift">${GIFT}</span><span style="flex:1"><b>Weihnachtsliste</b><small>${xmasDays()?`Noch ${xmasDays()} Tage · `:''}${W.length} Wünsche in der Familie${member(me)?` · ${done?`${done} deiner Wünsche ${done===1?'wird':'werden'} erfüllt`:'trag deine Wünsche ein'}`:''}${mine2?` · du erfüllst ${mine2}`:''}</small></span><span class="lnk">Öffnen</span></a>`}
+
 /* ---------- Startseite ---------- */
 function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
   const greet=(h<11?'Guten Morgen':h<17?'Hallo':'Guten Abend')+(nm?`, ${nm}`:'');
@@ -845,6 +894,7 @@ function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
   const open=S.items.filter(i=>!i.done),props=S.proposals.filter(p=>p.status==='open');
   $('#v-heute').innerHTML=`<div class="home">
   <div class="hello span"><h2>${esc(greet)}</h2><p>${esc(fmt(new Date(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p></div>
+  ${xmasCard()}
   ${FIREBASE_CONFIG&&S.members.length&&!pushOn()?`<div class="card span" style="border-color:#f2a541"><div class="ch"><h3>Mitteilungen sind auf diesem Gerät aus</h3></div><p style="margin:0 0 12px">${isIOS&&!standalone?'Am iPhone gehen Mitteilungen nur, wenn die App über Teilen → „Zum Home-Bildschirm“ installiert ist und vom Stadler-Icon aus geöffnet wird.':'Damit Nachrichten auch ankommen, wenn die App geschlossen ist, hier einschalten.'}</p>${isIOS&&!standalone?'':'<button class="pri" data-pushon>Mitteilungen einschalten</button>'}</div>`:''}
   ${S.members.length?'':`<div class="card span" style="border-color:var(--blue2)"><div class="ch"><h3>Willkommen!</h3></div><p style="margin:0 0 12px">Legt zuerst eure Familienmitglieder an – jede Person bekommt eine eigene Farbe für Termine, Essen und Bewertungen.</p><button class="pri" data-mem="">+ Person hinzufügen</button></div>`}
   ${bds.length?`<div class="span">${bds.map(bdRow).join('')}</div>`:''}
@@ -858,18 +908,18 @@ function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
     ${open.length?`<div class="mini">${open.slice(0,10).map(i=>`<span>${esc(i.name)}</span>`).join('')}${open.length>10?`<span>+${open.length-10}</span>`:''}</div>`:'<p class="empty">Alles erledigt.</p>'}</div>
   </div>`}
 
-const VIEWS=['heute','kalender','termine','essen','einkauf'];
+const VIEWS=['heute','kalender','termine','essen','einkauf','weihnachten'];
 function view(){const v=location.hash.slice(1);if(v==='vorrat'){shopTab='vorrat';return 'einkauf'}return VIEWS.includes(v)?v:'heute'}
 function render(){const v=view();checkNews();
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
   VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
-  $('#fab').hidden=v==='essen';$('#members').hidden=v==='heute';
+  $('#fab').hidden=v==='essen'||v==='weihnachten';$('#members').hidden=v==='heute'||v==='weihnachten';
   $('#fab').setAttribute('aria-label',v==='einkauf'?'Artikel hinzufügen':'Termin eintragen');
   const f=v==='termine',ef=v==='essen'&&S.members.length;
   $('#members').innerHTML=(f?`<button class="chip${flt?'':' on'}" data-flt="" style="padding-left:14px">Alle</button>`:'')+(ef?'<span class="melabel">Ich bin:</span>':'')+
     S.members.map(m=>`<button class="chip${f&&flt===m.id||ef&&me===m.id?' on':''}" ${f?'data-flt':ef?'data-me':'data-mem'}="${esc(m.id)}" style="--c:${okC(m.color)}"${ef?` aria-pressed="${me===m.id}"`:''}><span class="dot"></span>${esc(m.name)}</button>`).join('')+
     (f||ef?'':`<button class="chip add" data-mem="">+ Person${S.members.length?'':' hinzufügen'}</button>`);
-  if(v==='heute')renderHome();else if(v==='kalender')renderCal();else if(v==='termine')renderNext();else if(v==='essen')renderMeals();else renderShop()}
+  if(v==='heute')renderHome();else if(v==='kalender')renderCal();else if(v==='termine')renderNext();else if(v==='essen')renderMeals();else if(v==='weihnachten')renderXmas();else renderShop()}
 
 function renderCal(){const y=cur.getFullYear(),m=cur.getMonth();
   const start=monday(new Date(y,m,1)),last=new Date(y,m+1,0);let cells='',d=start;
@@ -1032,6 +1082,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,.row');if
   else if('bd' in D)bdModal(D.bd);
   else if('plan' in D)planModal();
   else if('shopgo' in D)shopModal();
+  else if('wadd' in D)wishModal('',D.wadd);
+  else if(D.wedit)wishModal(D.wedit);
+  else if(D.wgive)giveWish(D.wgive);
   else if('pushon' in D)enablePush(false);
   else if(D.open==='gear')settingsModal();
   else if('toshop' in D)weekToShop();
