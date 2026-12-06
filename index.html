@@ -344,7 +344,7 @@ const FB_VERSION = '10.12.2';
 </script>
 <script>
 /* Versionsnummer – bei jeder Änderung erhöhen */
-const APP_VERSION = '1.0.13';
+const APP_VERSION = '1.0.14';
 </script>
 <script>
 {
@@ -882,27 +882,27 @@ function giveWish(id){const w=S.settings.find(x=>x.id===id);if(!w)return;if(!mem
   if(w.giver&&w.giver!==me)return toast('Den erfüllt schon jemand anderer.');
   put('settings',id,{...strip(w),giver:w.giver===me?'':me});toast(w.giver===me?'Freigegeben':'Gemerkt – das bleibt geheim')}
 function xmasCard(){if(!xmasOn())return '';const W=wishes(),my=W.filter(w=>w.for===me),done=my.filter(w=>w.giver).length,mine2=W.filter(w=>w.giver===me).length;
-  return `<a class="card span xcard" href="#weihnachten"><span class="xgift">${GIFT}</span><span style="flex:1"><b>Weihnachtsliste</b><small>${xmasDays()?`Noch ${xmasDays()} Tage · `:''}${W.length} Wünsche in der Familie${member(me)?` · ${done?`${done} deiner Wünsche ${done===1?'wird':'werden'} erfüllt`:'trag deine Wünsche ein'}`:''}${mine2?` · du erfüllst ${mine2}`:''}</small></span><span class="lnk">Öffnen</span></a>`}
+  return `<a class="card span xcard" href="#weihnachten"><span class="xgift">${GIFT}</span><span style="flex:1"><b>Weihnachtsliste</b><small>${xmasDays()?`Noch ${xmasDays()} Tage · `:''}${W.length} ${W.length===1?'Wunsch':'Wünsche'} in der Familie${member(me)?` · ${done?`${done} deiner Wünsche ${done===1?'wird':'werden'} erfüllt`:'trag deine Wünsche ein'}`:''}${mine2?` · du erfüllst ${mine2}`:''}</small></span><span class="lnk">Öffnen</span></a>`}
 
 /* ---------- Startseite ---------- */
 function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
   const greet=(h<11?'Guten Morgen':h<17?'Hallo':'Guten Abend')+(nm?`, ${nm}`:'');
   const tdy=evOn(today),tmr=evOn(ymd(addD(new Date(),1)));
-  const bds=bdUpcoming(14);
+  const bds=bdUpcoming(30);
   const mealRow=(s,l)=>{const x=mealOf(today,s),d=x&&dishBy(x.dish),c=x&&member(x.cook);
     return `<button class="hmeal" data-${x&&d?'rec':'ms'}="${esc(x&&d?d.id:today+'_'+s)}"><span class="ph2"${picStyle(d?.photo)}>${okImg(d?.photo)?'':PLATE}</span><span><small>${l}</small><b>${x?esc(x.dish)+(x.dish2?' + '+esc(x.dish2):''):'<span class="ph">noch nichts geplant</span>'}</b>${x?Object.entries(x.notes||{}).filter(([k])=>member(k)).map(([k,t])=>`<small>${esc(member(k).name)}: ${esc(t)}</small>`).join(''):''}${c?`<small>kocht: ${esc(c.name)}</small>`:''}</span></button>`};
   const open=S.items.filter(i=>!i.done),props=S.proposals.filter(p=>p.status==='open');
   $('#v-heute').innerHTML=`<div class="home">
   <div class="hello span"><h2>${esc(greet)}</h2><p>${esc(fmt(new Date(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p></div>
-  ${xmasCard()}
   ${FIREBASE_CONFIG&&S.members.length&&!pushOn()?`<div class="card span" style="border-color:#f2a541"><div class="ch"><h3>Mitteilungen sind auf diesem Gerät aus</h3></div><p style="margin:0 0 12px">${isIOS&&!standalone?'Am iPhone gehen Mitteilungen nur, wenn die App über Teilen → „Zum Home-Bildschirm“ installiert ist und vom Stadler-Icon aus geöffnet wird.':'Damit Nachrichten auch ankommen, wenn die App geschlossen ist, hier einschalten.'}</p>${isIOS&&!standalone?'':'<button class="pri" data-pushon>Mitteilungen einschalten</button>'}</div>`:''}
   ${S.members.length?'':`<div class="card span" style="border-color:var(--blue2)"><div class="ch"><h3>Willkommen!</h3></div><p style="margin:0 0 12px">Legt zuerst eure Familienmitglieder an – jede Person bekommt eine eigene Farbe für Termine, Essen und Bewertungen.</p><button class="pri" data-mem="">+ Person hinzufügen</button></div>`}
-  ${bds.length?`<div class="span">${bds.map(bdRow).join('')}</div>`:''}
-  <div class="card"><div class="ch"><h3>Heute</h3><a class="lnk" href="#kalender">Kalender</a></div><div class="list">${tdy.length?tdy.map(evItem).join(''):'<p class="empty">Heute keine Termine.</p>'}</div>
+  <div class="card"><div class="ch"><h3>Kalender · heute</h3><a class="lnk" href="#kalender">Kalender</a></div><div class="list">${tdy.length?tdy.map(evItem).join(''):'<p class="empty">Heute keine Termine.</p>'}</div>
     ${tmr.length?`<h3 class="grp-h" style="margin:14px 0 8px">Morgen</h3><div class="list">${tmr.map(evItem).join('')}</div>`:''}</div>
-  ${wxCard()}
-  <div class="card"><div class="ch"><h3>Essen heute</h3><a class="lnk" href="#essen">Speiseplan</a></div><div class="hm">${mealRow('m','Mittag')}${mealRow('a','Abend')}</div>
+  <div class="card"><div class="ch"><h3>Speiseplan · heute</h3><a class="lnk" href="#essen">Wochenplan</a></div><div class="hm">${mealRow('m','Mittag')}${mealRow('a','Abend')}</div>
     ${props.length&&canDecide()?`<p class="hint" style="margin-top:10px"><a class="lnk" href="#essen">${props.length} offene${props.length>1?'':'r'} Vorschlag${props.length>1?'e':''} ansehen</a></p>`:''}</div>
+  ${wxCard()}
+  <div class="card"><div class="ch"><h3>Geburtstage</h3><a class="lnk" href="#termine">Alle</a></div>${bds.length?bds.map(bdRow).join(''):`<p class="empty" style="margin:0">In den nächsten 30 Tagen hat niemand Geburtstag.</p>`}</div>
+  ${xmasCard()}
   ${expiring().length?`<div class="card" style="border-color:#ffb45a"><div class="ch"><h3>Bald verbrauchen</h3><a class="lnk" href="#vorrat">Vorrat</a></div><div class="mini">${expiring().map(p=>`<span>${esc(p.name)} ${expBadge(p)}</span>`).join('')}</div><div class="bar" style="margin:12px 0 0"><button class="ghost" data-cook style="flex:1">Was kann ich kochen?</button><button class="ghost" data-ai style="flex:1">KI-Ideen</button></div></div>`:''}
   <div class="card"><div class="ch"><h3>Einkaufsliste</h3><a class="lnk" href="#einkauf">${open.length} offen</a></div>${shopBanner()}
     ${open.length?`<div class="mini">${open.slice(0,10).map(i=>`<span>${esc(i.name)}</span>`).join('')}${open.length>10?`<span>+${open.length-10}</span>`:''}</div>`:'<p class="empty">Alles erledigt.</p>'}</div>
