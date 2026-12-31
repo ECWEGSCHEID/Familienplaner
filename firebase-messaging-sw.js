@@ -1,8 +1,39 @@
-/* Familienplaner – Service Worker für Push-Mitteilungen (V 1.0.5)
+/* Familienplaner – Service Worker für Push-Mitteilungen und Start ohne Internet (V 1.0.16)
    Zeigt jede eingehende Push-Nachricht selbst an – ohne Firebase-Baustein,
    damit sie auch bei geschlossener App zuverlässig erscheint (z. B. Samsung). */
 
-self.addEventListener('install', () => self.skipWaiting());
+const CACHE = 'familienplaner';
+const FB = 'https://www.gstatic.com/firebasejs/';
+const START = new URL('index.html', self.registration.scope).href;
+
+self.addEventListener('install', (event) => {
+  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE).then((c) => Promise.all([
+    START, FB + '10.12.2/firebase-app-compat.js', FB + '10.12.2/firebase-firestore-compat.js',
+  ].map((u) => fetch(u, u === START ? { cache: 'no-cache' } : { mode: 'no-cors' })
+    .then((r) => (r.ok || r.type === 'opaque') && c.put(u, r)).catch(() => {})))));
+});
+
+/* Immer zuerst aus dem Internet; nur ohne (oder bei sehr schlechtem) Empfang
+   die zuletzt geladene Fassung nehmen. Daten der Familie laufen hier nicht durch. */
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.pathname.endsWith('/version.json')) return;
+  const own = req.url.startsWith(self.registration.scope);
+  if (!own && !req.url.startsWith(FB)) return;
+  const key = req.mode === 'navigate' ? START : req.url;
+  const net = fetch(req).then((r) => {
+    if (r.ok || r.type === 'opaque') {
+      const copy = r.clone();
+      event.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy)).catch(() => {}));
+    }
+    return r;
+  });
+  const old = () => caches.match(key);
+  const slow = new Promise((ok) => setTimeout(ok, 4000)).then(old).then((r) => r || net);
+  event.respondWith(Promise.race([net, slow]).catch(() => old().then((r) => r || Response.error())));
+});
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (event) => {

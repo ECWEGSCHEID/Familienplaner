@@ -257,7 +257,7 @@ textarea{min-height:120px;resize:vertical}
 .x{width:46px;height:46px;border:0;background:none;color:var(--mute);font-size:24px;flex:none}
 .fab{position:fixed;right:max(16px,4vw);bottom:24px;width:60px;height:60px;border-radius:50%;border:0;background:linear-gradient(180deg,#4d91ff,#1d5fdc);color:#fff;font-size:32px;line-height:1;box-shadow:0 10px 30px rgba(29,95,220,.55),inset 0 1px 0 rgba(255,255,255,.3);z-index:6}
 .fab[hidden]{display:none}
-@media(max-width:899px){.fab{bottom:calc(84px + var(--sb))}}
+@media(max-width:899px){.fab{bottom:calc(84px + var(--sb))}.clr{margin-right:72px}}
 .ov{position:fixed;inset:0;background:rgba(2,5,10,.7);backdrop-filter:blur(3px);display:grid;place-items:center;padding:14px;z-index:9}
 .ov[hidden]{display:none}
 .sheet{width:min(520px,100%);max-height:90vh;overflow:auto;background:#101724;border:1px solid rgba(105,167,255,.3);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -316,7 +316,7 @@ textarea{min-height:120px;resize:vertical}
 <p class="lmsg" id="lmsg" role="alert"></p>
 <button class="pri" id="lgo">Anmelden</button>
 <button type="button" class="ghost" id="lcreate">Neue Familie anlegen</button>
-<p class="hint" style="text-align:center">Mindestens 6 Zeichen. Je länger, desto sicherer – z. B. 8 Ziffern oder ein kurzes Wort mit Zahl.</p>
+<p class="hint" style="text-align:center">Neue PIN: mindestens 8 Zeichen, mit Buchstaben und Ziffern. Je länger, desto sicherer.</p>
 </form></div>
 <div class="upd" id="upd" role="alert" hidden><span style="flex:1"><b>Neue Version verfügbar</b><small id="updv"></small></span><button id="updgo">Aktualisieren</button><button class="ux" id="updx" aria-label="Später">×</button></div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -346,7 +346,7 @@ const FB_VERSION = '10.12.2';
 </script>
 <script>
 /* Versionsnummer – bei jeder Änderung erhöhen */
-const APP_VERSION = '1.0.15';
+const APP_VERSION = '1.0.16';
 </script>
 <script>
 {
@@ -363,15 +363,21 @@ const PAL=['#4d91ff','#2ec4b6','#ff9f1c','#e4572e','#a06cff','#ff5d8f','#7bc950'
 const okC=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#9aa5b8';
 const REP={none:'Einmalig',week:'Jede Woche',month:'Jeden Monat',year:'Jedes Jahr'};
 const CATS=['Obst & Gemüse','Brot & Backwaren','Milch & Käse','Fleisch & Fisch','Vorrat','Tiefkühl','Getränke','Drogerie','Sonstiges'];
-const KW={'Obst & Gemüse':'apfel banane birne tomate gurke salat zwiebel knoblauch kartoffel erdäpfel karotte möhre paprika zucchini zitrone orange beeren obst gemüse kräuter petersilie lauch brokkoli spinat pilz champignon avocado',
+const KW={'Obst & Gemüse':'apfel banane birne tomate gurke salat zwiebel knoblauch kartoffel erdäpfel karotte möhre paprika zucchini zitrone orange beeren obst gemüse kräuter petersilie lauch brokkoli spinat pilz champignon schwammerl avocado kohl kraut',
 'Brot & Backwaren':'brot semmel brötchen toast weckerl gebäck kuchen croissant',
 'Milch & Käse':'milch käse butter joghurt sahne obers rahm topfen quark ei eier mozzarella parmesan',
-'Fleisch & Fisch':'fleisch hack faschiertes huhn hähnchen hendl wurst schinken speck lachs fisch rind schwein pute',
-'Vorrat':'nudeln spaghetti reis mehl zucker salz pfeffer öl essig tomatenmark passata dose linsen haferflocken müsli honig marmelade gewürz brühe',
+'Fleisch & Fisch':'fleisch hack faschiertes huhn hühner steak filet schnitzel leberkäse hähnchen hendl wurst schinken speck lachs fisch rind schwein pute',
+'Vorrat':'nudeln spaghetti reis mehl zucker salz pfeffer öl essig tomatenmark passata dose linsen haferflocken müsli honig marmelade gewürz brühe chips stärke suppe',
 'Tiefkühl':'tk tiefkühl pizza eis fischstäbchen',
 'Getränke':'wasser saft bier wein limo cola kaffee tee',
-'Drogerie':'zahnpasta shampoo seife duschgel klopapier toilettenpapier waschmittel spülmittel windeln'};
-const guess=n=>{const l=n.toLowerCase();for(const c in KW)if(KW[c].split(' ').some(k=>l.includes(k)))return c;return 'Sonstiges'};
+'Drogerie':'zahnpasta shampoo seife duschgel klopapier toilettenpapier waschmittel spülmittel windeln weichspüler spültabs müllbeutel müllsack küchenrolle taschentücher deo reiniger putzmittel'};
+/* Wortstamm ohne Mehrzahl-Endung, damit „Tomaten“ = „Tomate“ ist */
+const stem=w=>{const x=w.replace(/(en|er|n|e|s)$/,'');return x.length>=4?x:w};
+/* Vergleicht ganze Wörter; bei zusammengesetzten zählt das Ende am meisten (Apfelsaft = Saft, Schweinefleisch = Fleisch, nicht „ei“) */
+const guess=n=>{const ws=n.toLowerCase().split(/[^a-zäöüß]+/).filter(Boolean);let best='Sonstiges',top=0;
+  if(ws.some(w=>w==='tk'||w.startsWith('tiefkühl')))return 'Tiefkühl';
+  ws.forEach((w,i)=>{for(const c in KW)for(const k of KW[c].split(' ')){const p=w===k||stem(w)===stem(k)?300:(k.length>=3||k==='öl')&&(w.endsWith(k)||k.length>=4&&stem(w).endsWith(stem(k)))?200:k.length>=3&&w.startsWith(k)?100:0;
+    const v=p&&p+k.length*2+i;if(v>top){top=v;best=c}}});return best};
 
 const S={members:[],events:[],meals:[],dishes:[],items:[],news:[],proposals:[],settings:[],birthdays:[],pantry:[]};
 const COLS=Object.keys(S);
@@ -385,7 +391,7 @@ try{DEV=localStorage.getItem('fp-dev')||'';if(!DEV){DEV=Date.now().toString(36)+
   const sv=+localStorage.getItem('fp-seen');if(sv)seen=sv;else localStorage.setItem('fp-seen',String(seen))}catch(e){DEV=DEV||Math.random().toString(36).slice(2)}
 const notified=new Set();let newsInit=false;
 const TH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-8c1.7 0 2.6 1.1 2.2 2.7L12.6 9H19a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.7 20H7"/></svg>';
-const today=ymd(new Date());
+let today=ymd(new Date());
 let cur=new Date(),sel=today,wk=monday(new Date());
 cur=new Date(cur.getFullYear(),cur.getMonth(),1);
 
@@ -398,11 +404,19 @@ async function put(col,id,data){const a=S[col],i=a.findIndex(r=>r.id===id),row={
   if(mode==='fb'){try{await base.collection(col).doc(id).set(data)}catch(e){fail(e)}}else saveLocal()}
 async function del(col,id){S[col]=S[col].filter(r=>r.id!==id);render();
   if(mode==='fb'){try{await base.collection(col).doc(id).delete()}catch(e){fail(e)}}else saveLocal()}
+/* Ändert nur einzelne Felder – was andere gleichzeitig geändert haben, bleibt erhalten */
+async function patch(col,id,data){const a=S[col],i=a.findIndex(r=>r.id===id);if(i<0)return;a[i]={...a[i],...data};render();
+  if(mode==='fb'){try{await base.collection(col).doc(id).update(data)}catch(e){if(e&&e.code==='not-found')toast('Der Eintrag wurde inzwischen gelöscht.');else fail(e)}}else saveLocal()}
+async function putCfg(data){if(!S.settings.some(x=>x.id==='main')||mode!=='fb')return put('settings','main',{...strip(cfg()),...data});
+  const a=S.settings,i=a.findIndex(x=>x.id==='main');a[i]={...a[i],...data};render();try{await base.collection('settings').doc('main').set(data,{merge:true})}catch(e){fail(e)}}
 const strip=r=>{const{id,...d}=r;return d};
 
 /* ---------- Firebase ---------- */
 const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
 /* ---------- Familien-PIN ---------- */
+/* Neue PIN: mindestens 8 Zeichen mit Buchstaben und Ziffern (bestehende PINs gelten weiter) */
+const PINHINT='Die neue PIN braucht mindestens 8 Zeichen, mit Buchstaben und Ziffern.';
+const pinOk=p=>p.length>=8&&/\d/.test(p)&&/[^\d\s]/.test(p);
 const SALT=()=>'familienplaner|'+((FIREBASE_CONFIG&&FIREBASE_CONFIG.projectId)||'lokal');
 async function derive(pin){if(!(window.crypto&&crypto.subtle))throw new Error('Dieser Browser unterstützt keine sichere Verschlüsselung (nur über https möglich).');
   const enc=new TextEncoder(),k=await crypto.subtle.importKey('raw',enc.encode(pin.normalize('NFKC')),'PBKDF2',false,['deriveBits']);
@@ -428,6 +442,7 @@ function lock(msg){stopAll();famH='';try{localStorage.removeItem('fp-fam')}catch
 $('#lcreate').onclick=()=>setLockMode(!lockCreate);
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();const p1=$('#lp').value,p2=$('#lp2').value,m=$('#lmsg'),b=$('#lgo');
   if(p1.length<6){m.textContent='Die PIN muss mindestens 6 Zeichen haben.';return}
+  if(lockCreate&&!pinOk(p1)){m.textContent=PINHINT;return}
   if(lockCreate&&p1!==p2){m.textContent='Die beiden PINs stimmen nicht überein.';return}
   b.disabled=true;const t=b.textContent;b.textContent='Prüfe …';m.textContent='';
   try{const h=await derive(p1);const ex=await famExists(h);
@@ -436,13 +451,13 @@ $('#lf').addEventListener('submit',async e=>{e.preventDefault();const p1=$('#lp'
     else m.textContent='Falsche PIN – oder es gibt noch keine Familie mit dieser PIN.'}
   catch(err){console.error(err);m.textContent=err.code==='permission-denied'?'Kein Zugriff – Firestore-Regeln prüfen.':err.code==='unavailable'?'Keine Verbindung. Bitte Internet prüfen.':(err.message||'Fehler')}
   b.disabled=false;b.textContent=t});
-async function changePin(p1,p2){if(p1.length<6)return toast('Die neue PIN muss mindestens 6 Zeichen haben.');if(p1!==p2)return toast('Die beiden PINs stimmen nicht überein.');
+async function changePin(p1,p2){if(!pinOk(p1))return toast(PINHINT);if(p1!==p2)return toast('Die beiden PINs stimmen nicht überein.');
   try{const nh=await derive(p1);if(nh===famH)return toast('Das ist bereits eure PIN.');if(await famExists(nh))return toast('Diese PIN ist nicht verfügbar – bitte eine andere wählen.');
     toast('PIN wird geändert …');const oh=famH;
-    if(mode==='fb'){stopAll();const src=famRef(oh),dst=famRef(nh),ops=[];
-      for(const c of [...COLS,'tokens']){const sn=await src.collection(c).get();sn.docs.forEach(d=>ops.push(['set',dst.collection(c).doc(d.id),d.data()],['del',d.ref]))}
+    if(mode==='fb'){stopAll();const src=famRef(oh),dst=famRef(nh),ops=[];let own='';try{own=localStorage.getItem('fp-push')||''}catch(e){}
+      for(const c of [...COLS,'tokens']){const sn=await src.collection(c).get();sn.docs.forEach(d=>{/* Push nur für dieses Gerät mitnehmen – die anderen melden sich mit der neuen PIN selbst wieder an */if(c!=='tokens'||d.id===own)ops.push(['set',dst.collection(c).doc(d.id),d.data()]);ops.push(['del',d.ref])})}
       const sets=ops.filter(o=>o[0]==='set'),dels=ops.filter(o=>o[0]==='del');
-      const run=async list=>{for(let i=0;i<list.length;i+=400){const bt=fs.batch();list.slice(i,i+400).forEach(o=>o[0]==='set'?bt.set(o[1],o[2]):bt.delete(o[1]));await bt.commit()}};
+      const run=async list=>{let bt=fs.batch(),n=0,sz=0;for(const o of list){const l=o[0]==='set'?JSON.stringify(o[2]).length:0;if(n&&(n>=400||sz+l>4e6)){await bt.commit();bt=fs.batch();n=sz=0}if(o[0]==='set')bt.set(o[1],o[2]);else bt.delete(o[1]);n++;sz+=l}if(n)await bt.commit()};
       await run(sets);await famCreate(nh);await run(dels);await metaRef(oh).delete()}
     else{localStorage.setItem('fp-data-'+nh,JSON.stringify(S));await famCreate(nh);localStorage.removeItem('fp-data-'+oh);localStorage.removeItem('fp-meta-'+oh)}
     await openFamily(nh);toast('PIN geändert. Alle anderen Geräte müssen die neue PIN eingeben.')}
@@ -454,10 +469,9 @@ async function startFirebase(h){status('Verbinde …');
     const timer=setTimeout(()=>{if(left.size)status('Offline','err')},10000);
     COLS.forEach(c=>unsubs.push(base.collection(c).onSnapshot({includeMetadataChanges:true},s=>{
       S[c]=s.docs.map(x=>({...x.data(),id:x.id}));
-      if(!s.metadata.fromCache){left.delete(c);if(!left.size){clearTimeout(timer);fbReady=true;status('Synchronisiert','ok')}}
+      if(!s.metadata.fromCache){left.delete(c);if(!left.size){clearTimeout(timer);if(!fbReady){fbReady=true;setTimeout(()=>{tidy();try{if(member(me)&&localStorage.getItem('fp-push')&&'Notification' in window&&Notification.permission==='granted')enablePush(true)}catch(e){}},0)}status('Synchronisiert','ok')}}
       render()},e=>{console.error(e);status(e.code==='permission-denied'?'Kein Zugriff':'Fehler','err');toast(e.code==='permission-denied'?'Kein Zugriff – Firestore-Regeln prüfen.':'Verbindungsfehler zu Firebase.')})));
     unsubs.push(metaRef(h).onSnapshot(d=>{if(!d.metadata.fromCache&&!d.exists)lock('Die Familien-PIN wurde geändert. Bitte die neue PIN eingeben.')},()=>{}));
-    try{if(localStorage.getItem('fp-push')&&'Notification' in window&&Notification.permission==='granted')enablePush(true)}catch(e){}
     if(!netHooked){netHooked=true;addEventListener('offline',()=>mode==='fb'&&status('Offline','err'));addEventListener('online',()=>mode==='fb'&&status('Synchronisiert','ok'))}
   }catch(e){console.error(e);status('Fehler','err');toast('Firebase nicht erreichbar.')}}
 
@@ -479,7 +493,7 @@ async function enablePush(silent){
     step('Erlaubnis erteilt ✓');step('Push-Baustein laden …');
     if(!firebase.messaging)await withTO(loadJs(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-messaging-compat.js`),20000,'Push-Baustein laden');
     step('Hintergrund-Dienst einrichten …');
-    const reg=await withTO(navigator.serviceWorker.register('firebase-messaging-sw.js?c='+encodeURIComponent(JSON.stringify(FIREBASE_CONFIG))),15000,'Hintergrund-Dienst einrichten');
+    const reg=await withTO(navigator.serviceWorker.register(SWURL()),15000,'Hintergrund-Dienst einrichten');
     try{await reg.update()}catch(e){}
     await withTO(navigator.serviceWorker.ready,15000,'Hintergrund-Dienst starten');
     step('Geräte-Schlüssel bei Google holen …');
@@ -509,8 +523,10 @@ const evCol=e=>{const w=whosOf(e);return w.length===1?colOf(w[0]):w.length?colOf
 function occurs(e,ds){if(e.date===ds)return true;if(!e.rep||e.rep==='none'||ds<e.date)return false;
   const a=parse(e.date),b=parse(ds);
   if(e.rep==='week')return a.getDay()===b.getDay();
-  if(e.rep==='month')return a.getDate()===b.getDate();
-  if(e.rep==='year')return a.getDate()===b.getDate()&&a.getMonth()===b.getMonth();return false}
+  /* Gibt es den Tag im Monat nicht (31., 29. Februar), gilt der letzte Tag */
+  const fit=b.getDate()===Math.min(a.getDate(),new Date(b.getFullYear(),b.getMonth()+1,0).getDate());
+  if(e.rep==='month')return fit;
+  if(e.rep==='year')return fit&&a.getMonth()===b.getMonth();return false}
 /* ---------- Feiertage Oberösterreich ---------- */
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
 const HOLC={};
@@ -532,11 +548,28 @@ const evItem=e=>{if(e.hol)return `<div class="item hol" style="--c:#ffc83d"><spa
 const SLOT={m:'Mittag',a:'Abend'};
 const mine=n=>n.dev===DEV||(me&&n.by===me);
 const when=n=>n.date?`${fmt(parse(n.date),{weekday:'short',day:'numeric',month:'short'})} (${SLOT[n.slot]||''})`:'';
+/* Ab wann ist eine Nachricht überholt? Danach wird sie nicht mehr gezeigt und zwei Tage später gelöscht */
+const bdDays=n=>Math.round((addD(parse(ymd(new Date(n.t||0))),+n.days||0)-parse(today))/864e5);
+function newsEnd(n){const t=+n.t||0,D=864e5;let e;
+  if(n.type==='birthday')e=+addD(parse(ymd(new Date(t))),+n.days||1);
+  else if(n.type==='shopping')e=Math.max(t,+n.at||0)+3*3600e3;
+  else if(n.type==='test')e=t+D;
+  else if(n.type==='proposal'||n.type==='rejected')e=t+14*D;
+  else if(n.date)e=+addD(parse(n.date),n.type==='week'?7:1);
+  else e=t+2*D;
+  return Math.min(e||0,t+30*D)}
+const fresh=n=>Date.now()<newsEnd(n);
+function tidy(){if(mode==='fb'?!fbReady:!LK)return;const lim=Date.now()-2*864e5,y=new Date().getFullYear();
+  const old=[...S.news.filter(n=>newsEnd(n)<lim).map(n=>['news',n.id]),
+    ...(xmasOn()?S.settings.filter(w=>w.type==='wish'&&w.t&&new Date(w.t).getFullYear()<y).map(w=>['settings',w.id]):[])];
+  if(!old.length)return;
+  if(mode==='fb')old.slice(0,200).forEach(([c,id])=>base.collection(c).doc(id).delete().catch(()=>{}));
+  else{old.forEach(([c,id])=>S[c]=S[c].filter(x=>x.id!==id));saveLocal();render()}}
 function newsText(n){const w=member(n.by)?.name||'Jemand';
   if(n.type==='proposal')return `${w} schlägt „${n.dish}“ für den Speiseplan vor`;
   if(n.type==='accepted')return `${w} hat deinen Vorschlag „${n.dish}“ für ${when(n)} übernommen`;
   if(n.type==='rejected')return `${w} hat deinen Vorschlag „${n.dish}“ abgelehnt`;
-  if(n.type==='birthday')return n.days?`In ${n.days} Tagen hat ${n.name} Geburtstag${n.age?` (wird ${n.age})`:''} – Zeit fürs Geschenk!`:`Heute hat ${n.name} Geburtstag${n.age?` – wird ${n.age}`:''}!`;
+  if(n.type==='birthday')return n.days?`${bdDays(n)===1?'Morgen':'In '+bdDays(n)+' Tagen'} hat ${n.name} Geburtstag${n.age?` (wird ${n.age})`:''} – Zeit fürs Geschenk!`:`Heute hat ${n.name} Geburtstag${n.age?` – wird ${n.age}`:''}!`;
   if(n.type==='shopping')return `${w} geht ${n.at&&n.at>(n.t||0)+60e3?'um '+new Date(n.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' ':''}einkaufen${n.where?' ('+n.where+')':''} – noch etwas auf die Liste?`;
   if(n.type==='reminder'){const dd=Math.round((parse(n.date)-parse(today))/864e5);return `Erinnerung: ${n.title} – ${dd===0?'heute':dd===1?'morgen':fmt(parse(n.date),{weekday:'short',day:'numeric',month:'short'})}${n.start?' um '+n.start+' Uhr':''}`}
   if(n.type==='mealnote')return `${w} zu „${n.dish}“ (${when(n)}): ${n.note}`;
@@ -545,7 +578,7 @@ function newsText(n){const w=member(n.by)?.name||'Jemand';
   return `${w} hat für ${when(n)} „${n.dish}“ eingetragen`}
 let hidN=new Set();try{hidN=new Set(JSON.parse(localStorage.getItem('fp-hidden')||'[]'))}catch(e){}
 function hideNews(ids){ids.forEach(i=>hidN.add(i));const keep=new Set(S.news.map(n=>n.id));hidN=new Set([...hidN].filter(i=>keep.has(i)||ids.includes(i)));try{localStorage.setItem('fp-hidden',JSON.stringify([...hidN]))}catch(e){}checkNews()}
-const forMe=n=>!hidN.has(n.id)&&!mine(n)&&(!Array.isArray(n.to)||!n.to.length||(!!me&&n.to.includes(me)));
+const forMe=n=>fresh(n)&&!hidN.has(n.id)&&!mine(n)&&(!Array.isArray(n.to)||!n.to.length||(!!me&&n.to.includes(me)));
 const unread=()=>S.news.filter(n=>forMe(n)&&(n.t||0)>seen);
 function checkNews(){const u=unread();const b=$('#badge'),d=$('#ndot');
   b.hidden=!u.length;b.textContent=u.length>9?'9+':u.length;d.hidden=!u.length;
@@ -556,14 +589,14 @@ function showSys(body,tag){try{if(!('Notification' in window)||Notification.perm
   if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification('Familienplaner',o):new Notification('Familienplaner',o)).catch(()=>{});else new Notification('Familienplaner',o)}catch(e){}}
 const pushOn=()=>{try{return !!localStorage.getItem('fp-push')&&'Notification' in window&&Notification.permission==='granted'}catch(e){return false}};
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-function markSeen(){seen=Date.now();try{localStorage.setItem('fp-seen',String(seen))}catch(e){}checkNews()}
-function addNews(o){put('news',uid(),{...o,by:me||'',dev:DEV,t:Date.now()});
-  const old=Date.now()-30*864e5;S.news.filter(n=>(n.t||0)<old).forEach(n=>del('news',n.id))}
+function markSeen(){seen=Date.now();try{localStorage.setItem('fp-seen',String(seen))}catch(e){}checkNews();
+  try{navigator.serviceWorker?.getRegistration?.().then(r=>r&&r.getNotifications&&r.getNotifications().then(l=>l.forEach(x=>x.close()))).catch(()=>{})}catch(e){}}
+function addNews(o){put('news',uid(),{...o,by:me||'',dev:DEV,t:Date.now()});tidy()}
 function newsModal(){const list=[...S.news].filter(forMe).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,30);
     modal('Neuigkeiten',`${S.members.length&&!member(me)?'<p class="hint" style="margin:0">Tipp: Wähle im Speiseplan bei „Ich bin“ deinen Namen, damit die anderen sehen, wer etwas eingetragen hat.</p>':''}
   ${list.length?'<div class="acts" style="margin:0;justify-content:flex-end"><button type="button" class="ghost danger" data-nall>Alle löschen</button></div>':''}
   <div class="news">${list.length?list.map(n=>`<div class="nwr"><button type="button" class="nw${(n.t||0)>seen?' new':''}" data-go="${esc(n.date||today)}"><span class="dot" style="--c:${colOf(n.by)}"></span><span>${esc(newsText(n))}<small>${esc(new Date(n.t||0).toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></span></button><button type="button" class="x" data-ndel="${esc(n.id)}" aria-label="Nachricht löschen">×</button></div>`).join(''):'<p class="empty">Keine Neuigkeiten.</p>'}</div>
-  <p class="hint">Gelöschte Nachrichten verschwinden nur auf diesem Gerät. Push-Nachrichten aufs Handy schaltest du unter Einstellungen (Zahnrad) ein.</p>`,null,null);
+  <p class="hint">Überholte Nachrichten (z. B. vergangene Geburtstage) verschwinden von selbst. Was du löschst, verschwindet nur auf diesem Gerät. Push-Nachrichten aufs Handy schaltest du unter Einstellungen (Zahnrad) ein.</p>`,null,null);
   markSeen()}
 /* ---------- Einstellungen & Vorschläge ---------- */
 const cfg=()=>S.settings.find(x=>x.id==='main')||{approvers:[]};
@@ -596,15 +629,15 @@ function settingsModal(){const ap=approvers();let push='';try{push=localStorage.
   <p class="hint" style="margin:0 0 6px">${cfg().loc?`Aktuell: <b>${esc(cfg().loc.name)}</b>`:'Noch kein Ort festgelegt.'}</p>
   <div class="two"><input id="f_geo" placeholder="Ort, z. B. Wegscheid" autocomplete="off" aria-label="Ort suchen"><button type="button" class="ghost" data-geo>Suchen</button></div><div class="geo" id="geo"></div>
   <h3>Familien-PIN</h3>
-  <p class="hint" style="margin:0 0 6px">Nach einer Änderung müssen alle anderen Geräte die neue PIN eingeben – sinnvoll z. B., wenn ein Handy verloren ging.</p>
+  <p class="hint" style="margin:0 0 6px">Nach einer Änderung müssen alle anderen Geräte die neue PIN eingeben – sinnvoll z. B., wenn ein Handy verloren ging: Es bekommt dann auch keine Push-Nachrichten mehr. Mindestens 8 Zeichen, mit Buchstaben und Ziffern.</p>
   <div class="two"><input type="password" id="f_p1" placeholder="Neue PIN" autocomplete="new-password" aria-label="Neue PIN"><input type="password" id="f_p2" placeholder="Wiederholen" autocomplete="new-password" aria-label="Neue PIN wiederholen"></div>
   <div class="acts" style="margin-top:0"><button type="button" class="ghost" data-pinchg>PIN ändern</button><button type="button" class="ghost danger" data-logout>Abmelden</button></div>
   <p class="hint" style="margin-top:14px;text-align:center">Familienplaner Version ${APP_VERSION}</p></div>`,
   ()=>{const nm=$('#f_me').value;if(nm!==me)setMe(nm);
     const sel=[...document.querySelectorAll('.f_ap:checked')].map(x=>x.value);
-    if(sel.join()!==ap.join())put('settings','main',{...strip(cfg()),approvers:sel})},null,'Fertig');
+    if(sel.join()!==ap.join())putCfg({approvers:sel})},null,'Fertig');
   $('#f_me')?.addEventListener('change',e=>{setMe(e.target.value);toast('Gespeichert: Ich bin '+(member(me)?.name||'–'))});
-  document.querySelectorAll('.f_ap').forEach(c=>c.addEventListener('change',()=>{const sel=[...document.querySelectorAll('.f_ap:checked')].map(x=>x.value);put('settings','main',{...strip(cfg()),approvers:sel});toast('Gespeichert')}))}
+  document.querySelectorAll('.f_ap').forEach(c=>c.addEventListener('change',()=>{const sel=[...document.querySelectorAll('.f_ap:checked')].map(x=>x.value);putCfg({approvers:sel});toast('Gespeichert')}))}
 function proposalModal(){const ask=!member(me);
   modal('Essen vorschlagen',`<label>Was möchtest du essen?<input id="f_g" list="dl" placeholder="z. B. Pizza" autocomplete="off" required></label><datalist id="dl">${S.dishes.map(d=>`<option value="${esc(d.name)}">`).join('')}</datalist>
   ${ask?`<label>Wer schlägt vor?<select id="f_by">${S.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>`:''}
@@ -623,7 +656,7 @@ function acceptModal(id){const pr=S.proposals.find(x=>x.id===id);if(!pr)return;
     put('proposals',id,{...strip(pr),status:'accepted',date:ds,slot:sl,decidedBy:me,dt:Date.now()});
     const tm=Date.now();
     put('news',uid(),{type:'accepted',dish:pr.dish,date:ds,slot:sl,by:me,dev:DEV,t:tm,to:pr.by?[pr.by]:[]});
-    put('news',uid(),{type:'meal',dish:pr.dish,date:ds,slot:sl,by:me,dev:DEV,t:tm,to:S.members.map(m=>m.id).filter(x=>x!==pr.by&&x!==me)});
+    const rest=S.members.map(m=>m.id).filter(x=>x!==pr.by&&x!==me);if(rest.length)put('news',uid(),{type:'meal',dish:pr.dish,date:ds,slot:sl,by:me,dev:DEV,t:tm,to:rest});
     wk=monday(parse(ds));toast(`Eingetragen: ${fmt(parse(ds),{weekday:'short',day:'numeric',month:'short'})}, ${SLOT[sl]}`)},null);
   const chk=()=>{const x=mealOf(v('f_d'),v('f_s'));$('#f_w').textContent=x?`Achtung: ersetzt „${x.dish}“`:''};
   $('#f_d').addEventListener('change',chk);$('#f_s').addEventListener('change',chk);chk()}
@@ -677,7 +710,7 @@ function wxCard(){const L=cfg().loc;
 const CAKE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21h16v-8H4zM4 16.5c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 4 0"/><path d="M12 13V9.5M12 7a1.5 1.5 0 0 0 1.5-1.5c0-1-1.5-3-1.5-3s-1.5 2-1.5 3A1.5 1.5 0 0 0 12 7z"/></svg>';
 const BDC='#ff5d8f';
 const bdMD=b=>String(b.date||'').slice(5);
-function bdNext(b,from){const f=from||parse(today);const[m,d]=bdMD(b).split('-').map(Number);let x=new Date(f.getFullYear(),m-1,d);if(x<f)x=new Date(f.getFullYear()+1,m-1,d);return x}
+function bdNext(b,from){const f=from||parse(today);const[m,d]=bdMD(b).split('-').map(Number);const on=y=>new Date(y,m-1,Math.min(d,new Date(y,m,0).getDate()));const x=on(f.getFullYear());return x<f?on(f.getFullYear()+1):x}
 const bdAge=(b,on)=>b.noYear||!/^\d{4}/.test(b.date)?null:on.getFullYear()-+b.date.slice(0,4);
 function bdEv(ds){const md=ds.slice(5),y=+ds.slice(0,4);return S.birthdays.filter(b=>bdMD(b)===md||(bdMD(b)==='02-29'&&md==='02-28'&&!(y%4===0&&(y%100!==0||y%400===0)))).map(b=>{const a=bdAge(b,parse(ds));
   return {id:'bd-'+b.id,bd:b.id,title:`${b.name} hat Geburtstag${a!==null&&a>0?` (${a})`:''}`,start:'',who:'',c:BDC}})}
@@ -699,10 +732,11 @@ function bdCard(){const all=bdUpcoming(400);
 const PLATE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><path d="M2 4v6M4 4v6M3 10v10M21 4c-1.5 1-2 3-2 6h2v10"/></svg>';
 const okImg=u=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u||'')?u:'';
 const picStyle=u=>okImg(u)?` style="background-image:url(${okImg(u)})"`:'';
-function scaleQ(line,f){if(f===1)return line;const m=line.match(/^\s*(\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?|[½¼¾])/);if(!m)return line;
-  let q=m[1];let n=q==='½'?.5:q==='¼'?.25:q==='¾'?.75:q.includes('/')?q.split('/').reduce((a,b)=>+a/+b):+q.replace(',','.');
-  n=n*f;const r=n>=10?Math.round(n):Math.round(n*4)/4;const fr={0.25:'¼',0.5:'½',0.75:'¾'};const w=Math.floor(r),p=+(r-w).toFixed(2);
-  const out=p&&fr[p]&&r<10?(w?String(w):'')+fr[p]:String(r).replace('.',',');return line.replace(m[1],out)}
+const QN='(?:\\d+\\s+\\d+\\s*\\/\\s*\\d+|\\d+\\s*[½¼¾⅓⅔]|\\d+\\s*\\/\\s*\\d+|\\d+(?:[.,]\\d+)?|[½¼¾⅓⅔])';
+const QF={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3};
+const qNum=q=>{let n=0;q=q.replace(/[½¼¾⅓⅔]/g,c=>{n+=QF[c];return ''}).replace(/(\d+)\s*\/\s*(\d+)/,(x,a,b)=>{n+=+a/+b;return ''}).trim();return n+(q?+q.replace(',','.'):0)};
+function qFmt(n){const r=n>=10?Math.round(n):Math.max(.25,Math.round(n*4)/4),fr={0.25:'¼',0.5:'½',0.75:'¾'},w=Math.floor(r),p=+(r-w).toFixed(2);return p&&fr[p]&&r<10?(w?String(w):'')+fr[p]:String(r)}
+function scaleQ(line,f){if(f===1)return line;return line.replace(new RegExp('^(\\s*)('+QN+')(?:(\\s*[-–]\\s*)('+QN+'))?'),(m,sp,a,mid,b)=>sp+qFmt(qNum(a)*f)+(b?mid+qFmt(qNum(b)*f):''))}
 function splitQ(l){const[nm,q]=splitIng(l);return [q,nm]}
 let ck=null,wl=null;
 function recipeView(id){const d=S.dishes.find(x=>x.id===id);if(!d)return;const base0=+d.portions||4;ck={id,p:base0};
@@ -734,14 +768,14 @@ function recipeCard(x){const has=(x.ing||[]).length||x.steps;return `<button cla
 
 /* ---------- Woche automatisch füllen ---------- */
 function planModal(){if(!S.dishes.length)return toast('Lege zuerst ein paar Rezepte an.');
-  modal('Woche automatisch füllen',`<p class="hint" style="margin:0">Die App wählt aus euren Rezepten: beliebte Gerichte (Daumen hoch) öfter, unbeliebte seltener, und nichts, was in den letzten 7 Tagen schon dran war. Bereits eingetragene Mahlzeiten bleiben.</p>
+  modal('Woche automatisch füllen',`<p class="hint" style="margin:0">Die App wählt aus euren Rezepten: beliebte Gerichte (Daumen hoch) öfter, unbeliebte seltener, und nichts, was in den letzten 7 Tagen schon dran war. Bereits eingetragene Mahlzeiten bleiben, vergangene Tage werden ausgelassen.</p>
   <label class="ck"><input type="checkbox" id="f_pa" checked> Abendessen füllen</label>
   <label class="ck"><input type="checkbox" id="f_pm"> Mittagessen füllen</label>
   <label class="ck"><input type="checkbox" id="f_pw"> Mittagessen nur am Wochenende</label>`,
-  ()=>{const slots=[];for(let i=0;i<7;i++){const ds=ymd(addD(wk,i)),we=i>4;
+  ()=>{const slots=[];for(let i=0;i<7;i++){const ds=ymd(addD(wk,i)),we=i>4;if(ds<today)continue;
       if($('#f_pm').checked||($('#f_pw').checked&&we))if(!mealOf(ds,'m'))slots.push([ds,'m']);
       if($('#f_pa').checked&&!mealOf(ds,'a'))slots.push([ds,'a'])}
-    if(!slots.length){toast('Alle gewählten Mahlzeiten sind schon eingetragen.');return}
+    if(!slots.length){toast('Für diese Woche gibt es nichts mehr zu füllen.');return}
     const w0=ymd(wk),score=d=>{let u=0,dn=0,last='';S.meals.forEach(m=>{if(String(m.dish).toLowerCase()!==d.name.toLowerCase())return;Object.values(m.votes||{}).forEach(x=>x==='up'?u++:dn++);if(m.date<w0&&m.date>last)last=m.date});
       const since=last?(parse(w0)-parse(last))/864e5:60;return since<7?-99:(u-1.5*dn)*2+Math.min(since,60)/10+Math.random()*3};
     let pool=[];const used=new Set();for(let i=0;i<7;i++)['m','a'].forEach(sl=>{const x=mealOf(ymd(addD(wk,i)),sl),d=x&&dishBy(x.dish);if(d)used.add(d.id)});
@@ -776,9 +810,12 @@ const SYN={sahne:'obers',schlagobers:'obers',schlagsahne:'obers',kochsahne:'ober
   spaghetti:'nudeln',penne:'nudeln',fusilli:'nudeln',makkaroni:'nudeln',tagliatelle:'nudeln',pasta:'nudeln',spirelli:'nudeln',farfalle:'nudeln',lasagneblätter:'nudeln',
   eier:'ei',zwiebeln:'zwiebel',paprikas:'paprika',äpfel:'apfel',zitronen:'zitrone',gurken:'gurke',eierschwammerl:'pilz',pfifferlinge:'pilz'};
 const normN=s=>String(s||'').toLowerCase().replace(/[^a-zäöüß ]/g,' ').replace(/\s+/g,' ').trim().split(' ').map(w=>SYN[w]||w).join(' ');
-const words=s=>normN(s).split(' ').filter(w=>w.length>=3&&!['g','kg','ml','dose','pkg','bund','stk','becher','frisch','frische','gehackt','klein'].includes(w));
-function inPantry(ing){const n=normN(ing);if(!n)return null;
-  return S.pantry.find(p=>{const q=normN(p.name);if(!q)return false;if(n.includes(q)||q.includes(n))return true;const wq=words(q),wn=words(n);return wq.some(w=>wn.some(x=>x.startsWith(w)||w.startsWith(x)))})||null}
+const NOW=/^(g|kg|dag|ml|cl|dl|l|el|tl|stk|pkg|packung|dosen?|glas|gläser|bund|becher|prise|zehen?|scheiben?|blatt|und|oder|mit|ohne|für|zum|etwas|nach|geschmack|bio|glatt|griffig|passiert|gemahlen|gerieben|getrocknet|(frisch|gehackt|klein|groß|rot|gelb|grün|weiß|braun|schwarz)(e|er|es|en)?)$/;
+const words=s=>normN(s).split(' ').filter(w=>w.length>=2&&!NOW.test(w));
+/* Endet gleich, ist aber etwas anderes */
+const NOTSAME=/^(kokos|butter|mandel|hafer|soja|kondens)milch|^erdapfel|^granatapfel|^knoblauch|^kichererbse|^schwein$|^muskatnuss|^erdnussbutter|^frischkäse|^milchreis|^sauerkraut|^frühlingszwiebel/;
+const sameW=(a,b)=>{const x=stem(a),y=stem(b);if(a===b||x===y)return true;const[k,g]=x.length<y.length?[x,y]:[y,x];return k.length>=4&&g.endsWith(k)&&!NOTSAME.test(a)&&!NOTSAME.test(b)};
+function inPantry(ing){const wn=words(ing);if(!wn.length)return null;return S.pantry.find(p=>words(p.name).some(w=>wn.some(x=>sameW(w,x))))||null}
 const isStaple=ing=>{const n=normN(ing);return STAPLE.some(x=>n.split(' ').includes(x)||n===x)};
 const daysTo=ds=>ds?Math.round((parse(ds)-parse(today))/864e5):null;
 function expBadge(p){const d=daysTo(p.exp);if(d===null)return '';const cls=d<0?'ex':d<=2?'soon':'ok';
@@ -787,9 +824,9 @@ const expiring=()=>S.pantry.filter(p=>{const d=daysTo(p.exp);return d!==null&&d<
 let shopTab='liste';
 function renderPantry(){const g=Object.keys(LOCS).map(k=>{const l=S.pantry.filter(p=>(LOCS[p.loc]?p.loc:'vorrat')===k).sort((a,b)=>(a.exp||'9').localeCompare(b.exp||'9')||a.name.localeCompare(b.name,'de'));
     return `<div class="grp"><h3>${LOCS[k]} <span class="hs">${l.length}</span></h3>${l.length?l.map(p=>`<div class="row" data-pe="${esc(p.id)}"><span class="nm">${esc(p.name)}</span><span class="q">${esc(p.qty||'')}</span>${expBadge(p)}<button class="x" data-prm="${esc(p.id)}" aria-label="${esc(p.name)} aufgebraucht">×</button></div>`).join(''):'<p class="empty" style="margin:2px 0 8px">Leer.</p>'}</div>`}).join('');
-  return `<form class="addf" id="pf"><input id="pn" placeholder="Was ist da? z. B. Brokkoli" aria-label="Lebensmittel" autocomplete="off" enterkeyhint="done"><input id="pq" placeholder="Menge" aria-label="Menge"><select id="pl" aria-label="Ort"><option value="">Ort auto</option>${Object.entries(LOCS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="pri">Hinzufügen</button></form>
+  return [`<form class="addf" id="pf"><input id="pn" placeholder="Was ist da? z. B. Brokkoli" aria-label="Lebensmittel" autocomplete="off" enterkeyhint="done"><input id="pq" placeholder="Menge" aria-label="Menge"><select id="pl" aria-label="Ort"><option value="">Ort auto</option>${Object.entries(LOCS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="pri">Hinzufügen</button></form>`,`
   <div class="bar"><button class="pri" data-cook style="flex:1 1 200px">Was kann ich kochen?</button><button class="ghost" data-ai style="flex:1 1 160px">KI-Ideen aus Resten</button></div>
-  ${g}<p class="hint">Tippe auf ein Lebensmittel, um Menge oder Ablaufdatum zu ändern. × = aufgebraucht.</p>`}
+  ${g}<p class="hint">Tippe auf ein Lebensmittel, um Menge oder Ablaufdatum zu ändern. × = aufgebraucht.</p>`]}
 function addPantry(name,qty,loc,exp){const ex=S.pantry.find(p=>normN(p.name)===normN(name)&&(p.loc===(loc||locGuess(name))));
   if(ex){put('pantry',ex.id,{...strip(ex),qty:qty?(ex.qty?ex.qty+' + '+qty:qty):ex.qty,exp:exp||ex.exp||''});return}
   put('pantry',uid(),{name,qty:qty||'',loc:loc||locGuess(name),exp:exp||'',t:Date.now()})}
@@ -853,7 +890,7 @@ function aiSave(i){const x=aiRes[i];if(!x)return null;const ex=dishBy(x.name);co
 /* ---------- Weihnachtsliste (15. November – 25. Dezember) ---------- */
 const xmasOn=()=>{const d=new Date(),m=d.getMonth()+1,t=d.getDate();return (m===11&&t>=15)||(m===12&&t<=25)};
 const GIFT='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M12 8c-1.5-3-5-4-5.5-2S9 8 12 8zM12 8c1.5-3 5-4 5.5-2S15 8 12 8z"/></svg>';
-const wishes=()=>S.settings.filter(x=>x.type==='wish'&&member(x.for));
+const wishes=()=>S.settings.filter(x=>x.type==='wish'&&member(x.for)&&(!x.t||new Date(x.t).getFullYear()===new Date().getFullYear()));
 const xmasDays=()=>{const n=new Date(),x=new Date(n.getFullYear(),11,24);return Math.max(0,Math.ceil((x-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5))};
 const okLink=u=>/^https:\/\/[^\s"'<>]+$/i.test(u||'')?u:'';
 function wishRow(w,mine){const giver=w.giver&&member(w.giver)?w.giver:'';const byMe=giver&&giver===me;
@@ -879,10 +916,15 @@ function wishModal(id,forId){const w=S.settings.find(x=>x.id===id)||{title:'',no
   <label>Details (optional)<input id="f_wn" value="${esc(w.note||'')}" placeholder="z. B. Größe M, Farbe blau" autocomplete="off"></label>
   <label>Link (optional)<input id="f_wl" type="url" value="${esc(w.link||'')}" placeholder="https://…" autocomplete="off" inputmode="url"></label>`,
   ()=>{const t=v('f_wt');if(!t)return false;const l=v('f_wl');if(l&&!okLink(l)){toast('Der Link muss mit https:// beginnen.');return false}
-    put('settings',id||'wish-'+uid(),{...(id?strip(w):{t:Date.now(),giver:''}),type:'wish',for:w.for,title:t.slice(0,150),note:v('f_wn').slice(0,200),link:l})},id?()=>del('settings',id):null)}
-function giveWish(id){const w=S.settings.find(x=>x.id===id);if(!w)return;if(!member(me))return toast('Bitte zuerst unter Zahnrad „Ich bin“ wählen.');if(w.for===me)return;
+    const d={title:t.slice(0,150),note:v('f_wn').slice(0,200),link:l};if(id)patch('settings',id,d);else put('settings','wish-'+uid(),{t:Date.now(),giver:'',type:'wish',for:w.for,...d})},id?()=>del('settings',id):null)}
+async function giveWish(id){const w=S.settings.find(x=>x.id===id);if(!w)return;if(!member(me))return toast('Bitte zuerst unter Zahnrad „Ich bin“ wählen.');if(w.for===me)return;
   if(w.giver&&w.giver!==me)return toast('Den erfüllt schon jemand anderer.');
-  put('settings',id,{...strip(w),giver:w.giver===me?'':me});toast(w.giver===me?'Freigegeben':'Gemerkt – das bleibt geheim')}
+  const g=w.giver===me?'':me,ok=g?'Gemerkt – das bleibt geheim':'Freigegeben';
+  if(mode!=='fb'){patch('settings',id,{giver:g});return toast(ok)}
+  /* Erst am Server nachsehen, damit nicht zwei denselben Wunsch erfüllen */
+  const ref=base.collection('settings').doc(id);
+  try{await fs.runTransaction(async tr=>{const d=await tr.get(ref);if(!d.exists)throw{weg:'Der Wunsch wurde inzwischen gelöscht.'};const c=d.data().giver;if(c&&c!==me)throw{weg:'Den erfüllt schon jemand anderer.'};tr.update(ref,{giver:g})});toast(ok)}
+  catch(e){if(e&&e.weg)toast(e.weg);else if(e&&e.code==='permission-denied')fail(e);else{console.error(e);toast('Dafür brauchst du gerade Internet. Bitte nochmal versuchen.')}}}
 function xmasCard(){if(!xmasOn())return '';const W=wishes(),my=W.filter(w=>w.for===me),done=my.filter(w=>w.giver).length,mine2=W.filter(w=>w.giver===me).length;
   return `<a class="card span xcard" href="#weihnachten"><span class="xgift">${GIFT}</span><span style="flex:1"><b>Weihnachtsliste</b><small>${xmasDays()?`Noch ${xmasDays()} Tage · `:''}${W.length} ${W.length===1?'Wunsch':'Wünsche'} in der Familie${member(me)?` · ${done?`${done} deiner Wünsche ${done===1?'wird':'werden'} erfüllt`:'trag deine Wünsche ein'}`:''}${mine2?` · du erfüllst ${mine2}`:''}</small></span><span class="lnk">Öffnen</span></a>`}
 
@@ -961,31 +1003,33 @@ function renderMeals(){const end=addD(wk,6);const kw=(()=>{const t=addD(wk,3),j=
     rows+=`<div class="wrow${ds===today?' today':''}"><div class="wday"><b>${esc(fmt(d,{weekday:'long'}))}</b><small>${esc(fmt(d,{day:'numeric',month:'short'}))}</small></div>`+
     [['m','Mittag'],['a','Abend']].map(([s,l])=>{const x=mealOf(ds,s),k=ds+'_'+s;return `<div class="meal"><button class="mopen" data-ms="${k}"><span class="lbl">${l}</span>${x?`<span class="dish">${esc(x.dish)}</span>${x.dish2?`<span class="dish2">${esc(x.dish2)}</span>`:''}${Object.entries(x.notes||{}).filter(([k])=>member(k)).map(([k,t])=>`<span class="mnote" style="--c:${colOf(k)}"><b>${esc(member(k).name)}:</b> ${esc(t)}</span>`).join('')}${member(x.cook)?`<span class="cook"><span class="dot" style="--c:${colOf(x.cook)}"></span>${esc(member(x.cook).name)} kocht</span>`:''}`:'<span class="ph">+ eintragen</span>'}</button>${x?voteBar(x,k):''}</div>`}).join('')+'</div>'}
   const lib=[...S.dishes].sort((a,b)=>a.name.localeCompare(b.name,'de'));
-  $('#v-essen').innerHTML=`<div id="swipe"><div class="bar"><button class="nb" data-wk="-1" aria-label="Vorherige Woche">‹</button><h2>KW ${kw} <small class="hs">${esc(fmt(wk,{day:'numeric',month:'short'}))} – ${esc(fmt(end,{day:'numeric',month:'short'}))}</small></h2><button class="nb" data-wk="1" aria-label="Nächste Woche">›</button></div>
+  if(!$('#rq'))$('#v-essen').innerHTML='<div id="estop"></div><div class="sec card"><div class="bar"><h2>Rezepte</h2><span class="hint" style="margin:0" id="rcnt"></span></div><input type="search" class="rsearch" id="rq" placeholder="Rezept suchen …" aria-label="Rezept suchen" autocomplete="off"><div class="rgrid" id="rgrid"></div></div>';
+  $('#estop').innerHTML=`<div id="swipe"><div class="bar"><button class="nb" data-wk="-1" aria-label="Vorherige Woche">‹</button><h2>KW ${kw} <small class="hs">${esc(fmt(wk,{day:'numeric',month:'short'}))} – ${esc(fmt(end,{day:'numeric',month:'short'}))}</small></h2><button class="nb" data-wk="1" aria-label="Nächste Woche">›</button></div>
   ${S.members.length&&!member(me)?'<p class="hint" style="margin:0 0 10px">Tippe oben bei „Ich bin“ auf deinen Namen – dann kannst du jedes Essen direkt mit Daumen hoch oder runter bewerten.</p>':''}
   <div class="week">${rows}</div></div>
   <div class="bar" style="margin-top:14px"><button class="pri" data-toshop style="flex:1 1 220px">Zutaten der Woche → Einkaufsliste</button><button class="ghost" data-plan style="flex:1 1 140px">Woche füllen</button><button class="ghost" data-cook style="flex:1 1 180px">Was kann ich kochen?</button><button class="ghost" data-wk="0">Diese Woche</button></div>
-  ${proposalsHtml()}
-  <div class="sec card"><div class="bar"><h2>Rezepte</h2><span class="hint" style="margin:0">${lib.length}</span></div>
-  ${lib.length>6?'<input type="search" class="rsearch" id="rq" placeholder="Rezept suchen …" aria-label="Rezept suchen" autocomplete="off">':''}
-  <div class="rgrid">${lib.map(recipeCard).join('')}<button class="rc add" data-dish="">+ Rezept</button></div></div>`;
-  $('#rq')?.addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('.rc[data-n]').forEach(el=>el.hidden=!!q&&!el.dataset.n.includes(q))})}
+  ${proposalsHtml()}`;
+  $('#rcnt').textContent=lib.length;$('#rq').hidden=lib.length<=6;if(lib.length<=6)$('#rq').value='';
+  $('#rgrid').innerHTML=lib.map(recipeCard).join('')+'<button class="rc add" data-dish="">+ Rezept</button>';
+  const flt=()=>{const q=$('#rq').value.trim().toLowerCase();document.querySelectorAll('.rc[data-n]').forEach(el=>el.hidden=!!q&&!el.dataset.n.includes(q))};$('#rq').oninput=flt;flt()}
 
 function renderShop(){const seg=`<div class="seg" role="tablist"><button data-seg="liste" aria-pressed="${shopTab==='liste'}">Einkaufsliste (${S.items.filter(x=>!x.done).length})</button><button data-seg="vorrat" aria-pressed="${shopTab==='vorrat'}">Vorrat (${S.pantry.length})</button></div>`;
-  if(shopTab==='vorrat'){$('#v-einkauf').innerHTML=seg+renderPantry();$('#pf').addEventListener('submit',e=>{e.preventDefault();const n=$('#pn').value.trim();if(!n)return;addPantry(n,$('#pq').value.trim(),$('#pl').value);setTimeout(()=>$('#pn')?.focus(),0)});return}
+  /* Das Eingabeformular wird nur einmal gebaut – so geht beim Tippen nichts verloren, wenn andere etwas eintragen */
+  const parts=(top,form,list,id,add)=>{const el=$('#v-einkauf');if(!$('#'+id)){el.innerHTML='<div id="shtop"></div>'+form+'<div id="shlist"></div>';
+      $('#'+id).addEventListener('submit',e=>{e.preventDefault();const f=e.target,[a,b,c]=f.querySelectorAll('input,select'),n=a.value.trim(),q=b.value.trim(),x=c.value;if(!n)return;f.reset();add(n,q,x);a.focus()})}
+    $('#shtop').innerHTML=top;$('#shlist').innerHTML=list};
+  if(shopTab==='vorrat'){const[form,list]=renderPantry();parts(seg,form,list,'pf',addPantry);return}
   const it=S.items;const open=it.filter(x=>!x.done).length,done=it.length-open;
   const groups=CATS.map(c=>{const g=it.filter(x=>(CATS.includes(x.cat)?x.cat:'Sonstiges')===c).sort((a,b)=>(a.done-b.done)||((a.t||0)-(b.t||0)));
     return g.length?`<div class="grp"><h3>${c}</h3>${g.map(x=>`<div class="row${x.done?' done':''}" data-it="${esc(x.id)}"><button class="chk" aria-label="${esc(x.name)} abhaken" aria-pressed="${!!x.done}"></button><span class="nm">${esc(x.name)}</span><span class="q">${esc(x.qty)}</span><button class="x" data-rm="${esc(x.id)}" aria-label="${esc(x.name)} entfernen">×</button></div>`).join('')}</div>`:''}).join('');
-  $('#v-einkauf').innerHTML=seg+`<div class="bar"><h2>Einkaufsliste</h2><span class="hint" style="margin:0">${open} offen${done?` · ${done} erledigt`:''}</span></div>${shopBanner()||'<button class="pri" data-shopgo style="width:100%;margin-bottom:14px">Ich gehe einkaufen</button>'}
-  <form class="addf" id="af"><input id="an" placeholder="Was fehlt? z. B. Milch" aria-label="Artikel" autocomplete="off" enterkeyhint="done"><input id="aq" placeholder="Menge" aria-label="Menge"><select id="ac" aria-label="Kategorie"><option value="">Kategorie auto</option>${CATS.map(c=>`<option>${c}</option>`).join('')}</select><button class="pri">Hinzufügen</button></form>
-  ${groups||'<p class="empty">Die Liste ist leer. Artikel oben eintragen oder Zutaten aus dem Speiseplan übernehmen.</p>'}
-  ${done?`<div class="bar" style="margin-top:14px"><button class="pri" data-clear style="flex:1">Erledigte in den Vorrat (${done})</button></div>`:''}`;
-  $('#af').addEventListener('submit',e=>{e.preventDefault();const n=$('#an').value.trim();if(!n)return;addItem(n,$('#aq').value.trim(),$('#ac').value);setTimeout(()=>$('#an')?.focus(),0)})}
+  parts(seg+`<div class="bar"><h2>Einkaufsliste</h2><span class="hint" style="margin:0">${open} offen${done?` · ${done} erledigt`:''}</span></div>${shopBanner()||'<button class="pri" data-shopgo style="width:100%;margin-bottom:14px">Ich gehe einkaufen</button>'}`,`<form class="addf" id="af"><input id="an" placeholder="Was fehlt? z. B. Milch" aria-label="Artikel" autocomplete="off" enterkeyhint="done"><input id="aq" placeholder="Menge" aria-label="Menge"><select id="ac" aria-label="Kategorie"><option value="">Kategorie auto</option>${CATS.map(c=>`<option>${c}</option>`).join('')}</select><button class="pri">Hinzufügen</button></form>`,`${groups||'<p class="empty">Die Liste ist leer. Artikel oben eintragen oder Zutaten aus dem Speiseplan übernehmen.</p>'}
+  ${done?`<div class="bar clr" style="margin-top:14px"><button class="pri" data-clear style="flex:1">Erledigte in den Vorrat (${done})</button></div>`:''}`,'af',addItem)}
 
 function addItem(name,qty,cat){const ex=S.items.find(x=>!x.done&&x.name.toLowerCase()===name.toLowerCase());
   if(ex){put('items',ex.id,{...strip(ex),qty:qty?(ex.qty?ex.qty+' + '+qty:qty):ex.qty});return}
   put('items',uid(),{name,qty:qty||'',cat:cat||guess(name),done:false,t:Date.now()})}
-function splitIng(l){const m=l.match(/^([\d.,/½¼¾]+\s*(?:g|kg|ml|l|el|tl|stk\.?|stück|pkg\.?|packung|dose|dosen|bund|becher|prise|zehen?)?)\s+(.+)$/i);return m?[m[2].trim(),m[1].trim()]:[l.trim(),'']}
+const ING=new RegExp('^\\s*('+QN+'(?:\\s*[-–]\\s*'+QN+')?(?:\\s*(?:g|kg|dag|ml|cl|dl|l|el|tl|stk\\.?|stück|pkg\\.?|packung|dosen?|glas|gläser|scheiben?|blatt|bund|becher|prisen?|zehen?))?)\\s+(.+)$','i');
+function splitIng(l){const m=l.match(ING);return m?[m[2].trim(),m[1].trim()]:[l.trim(),'']}
 
 /* ---------- Fenster ---------- */
 let mSave=null,mDel=null;
@@ -1008,7 +1052,7 @@ $('#mb').addEventListener('click',e=>{const go=e.target.closest('[data-go]');if(
   if(e.target.closest('[data-phdel]')){phData='';drawPh();return}
   if(e.target.closest('[data-geo]')){const q=$('#f_geo').value.trim();if(!q)return;$('#geo').textContent='Suche …';
     geoSearch(q).then(r=>{$('#geo').innerHTML=r.length?r.map(g=>`<button type="button" class="ghost" data-gp="${esc(JSON.stringify({name:g.name,lat:g.latitude,lon:g.longitude}))}">${esc([g.name,g.admin1,g.country].filter(Boolean).join(', '))}</button>`).join(''):'<p class="empty">Kein Ort gefunden.</p>'}).catch(()=>{$('#geo').textContent='Ortssuche gerade nicht erreichbar.'});return}
-  const gp=e.target.closest('[data-gp]');if(gp){try{const o=JSON.parse(gp.dataset.gp);put('settings','main',{...strip(cfg()),loc:{name:String(o.name),lat:+o.lat,lon:+o.lon}});wx=null;toast('Wetter-Ort: '+o.name);$('#geo').innerHTML='';loadWx(true)}catch(err){}return}
+  const gp=e.target.closest('[data-gp]');if(gp){try{const o=JSON.parse(gp.dataset.gp);putCfg({loc:{name:String(o.name),lat:+o.lat,lon:+o.lon}});wx=null;toast('Wetter-Ort: '+o.name);$('#geo').innerHTML='';loadWx(true)}catch(err){}return}
   if(e.target.closest('[data-pinchg]')){const a=$('#f_p1').value,b2=$('#f_p2').value;close();changePin(a,b2);return}
   if(e.target.closest('[data-logout]')){close();disablePush();lock('Abgemeldet.');return}
   const wp=e.target.closest('[data-wpick]');if(wp){const box=$('#f_w');if(!wp.dataset.wpick){box.querySelectorAll('[data-wpick]').forEach(b=>b.setAttribute('aria-pressed',b===wp))}else{wp.setAttribute('aria-pressed',wp.getAttribute('aria-pressed')!=='true');const any=[...box.querySelectorAll('[data-wpick]')].some(b=>b.dataset.wpick&&b.getAttribute('aria-pressed')==='true');box.querySelector('[data-wpick=""]').setAttribute('aria-pressed',!any)}return}
@@ -1098,15 +1142,21 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,.row');if
   else if(D.prm)del('pantry',D.prm);
   else if('cook' in D)cookModal();
   else if('ai' in D)aiModal();
-  else{const r=t.closest('.row');if(r){const x=S.items.find(i=>i.id===r.dataset.it);if(x)put('items',x.id,{...strip(x),done:!x.done})}}});
+  else{const r=t.closest('.row');if(r){const x=S.items.find(i=>i.id===r.dataset.it);if(x)patch('items',x.id,{done:!x.done})}}});
 /* Wischen: links/rechts blättert Monat bzw. Woche */
 let tx=null,ty=0;
 document.addEventListener('touchstart',e=>{tx=e.target.closest('#swipe')?e.touches[0].clientX:null;ty=e.touches[0].clientY},{passive:true});
 document.addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
   if(Math.abs(dx)<60||Math.abs(dy)>Math.abs(dx))return;const n=dx<0?1:-1;if(view()==='kalender')shiftMon(n);else if(view()==='essen')shiftWk(n)},{passive:true});
-addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{if(location.hash==='#einkauf')shopTab='liste';render();scrollTo(0,0)});
+document.querySelector('nav a[data-v=einkauf]').addEventListener('click',()=>{if(location.hash==='#einkauf'&&shopTab!=='liste'){shopTab='liste';render()}});
 
-$('#today').textContent=fmt(new Date(),{weekday:'long',day:'numeric',month:'long'});$('#ver').textContent='V '+APP_VERSION;document.title='Familienplaner '+APP_VERSION;
+const showDay=()=>$('#today').textContent=fmt(new Date(),{weekday:'long',day:'numeric',month:'long'});showDay();
+/* Um Mitternacht (oder beim Zurückkehren zur App) auf den neuen Tag umschalten */
+function dayCheck(){const n=ymd(new Date());if(n===today)return checkNews();const o=parse(today),d=parse(n);
+  if(sel===today)sel=n;if(cur.getFullYear()===o.getFullYear()&&cur.getMonth()===o.getMonth())cur=new Date(d.getFullYear(),d.getMonth(),1);if(ymd(wk)===ymd(monday(o)))wk=monday(d);
+  today=n;showDay();render();tidy()}
+setInterval(dayCheck,30e3);$('#ver').textContent='V '+APP_VERSION;document.title='Familienplaner '+APP_VERSION;
 /* ---------- Update-Prüfung ---------- */
 const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 let updSeen='',updLast=0;
@@ -1118,9 +1168,12 @@ $('#updgo').onclick=async()=>{const v=$('#upd').dataset.v||'';$('#updgo').textCo
   try{if(window.caches)for(const k of await caches.keys())await caches.delete(k)}catch(e){}
   location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)};
 $('#updx').onclick=()=>{updSeen=$('#upd').dataset.v||'';$('#upd').hidden=true};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){dayCheck();checkUpdate()}});
 setInterval(()=>checkUpdate(true),10*60e3);setTimeout(()=>checkUpdate(true),3000);
 
+/* Hintergrund-Dienst: Push und Start ohne Internet */
+const SWURL=()=>'firebase-messaging-sw.js?c='+encodeURIComponent(JSON.stringify(FIREBASE_CONFIG));
+if(FIREBASE_CONFIG&&'serviceWorker' in navigator)navigator.serviceWorker.register(SWURL()).catch(()=>{});
 render();if(famH)openFamily(famH);else lock('');
 }
 </script>
