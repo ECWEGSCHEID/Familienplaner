@@ -836,10 +836,10 @@ function pantryModal(id){const p=S.pantry.find(x=>x.id===id);if(!p)return;
   <label>Mindestens haltbar bis<input type="date" id="f_x" value="${esc(p.exp||'')}"></label>`,
   ()=>{const n=v('f_n');if(!n)return false;put('pantry',id,{...strip(p),name:n,qty:v('f_q'),loc:v('f_l'),exp:v('f_x')})},()=>del('pantry',id))}
 function toPantryModal(done){
-  modal('In den Vorrat übernehmen?',`<p class="hint" style="margin:0">Was du eingekauft hast, kann direkt in den Vorrat. Haken weg bei allem, was nicht aufgehoben wird.</p>
+  modal('In den Kühlschrank übernehmen?',`<p class="hint" style="margin:0">Was du eingekauft hast, kann direkt in die Liste „Was ist im Kühlschrank“ – auch Tiefkühler und Vorratsschrank. Haken weg bei allem, was nicht aufgehoben wird.</p>
   <div class="vlist">${done.map(x=>`<label class="ck"><input type="checkbox" class="f_tp" value="${esc(x.id)}" checked><span style="flex:1">${esc(x.name)}${x.qty?` <span class="hs">${esc(x.qty)}</span>`:''}</span><select class="f_tl" data-id="${esc(x.id)}" style="width:auto;min-height:40px">${Object.entries(LOCS).map(([k,l])=>`<option value="${k}"${k===locGuess(x.name,x.cat)?' selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>`,
   ()=>{const sel=new Set([...document.querySelectorAll('.f_tp:checked')].map(i=>i.value));const locs={};document.querySelectorAll('.f_tl').forEach(s=>locs[s.dataset.id]=s.value);
-    done.forEach(x=>{if(sel.has(x.id))addPantry(x.name,x.qty,locs[x.id]);del('items',x.id)});toast(sel.size?`${sel.size} Sachen im Vorrat`:'Erledigte entfernt')},null,'Übernehmen')}
+    done.forEach(x=>{if(sel.has(x.id))addPantry(x.name,x.qty,locs[x.id]);del('items',x.id)});toast(sel.size?`${sel.size} Sachen bei „Was ist im Kühlschrank“ eingetragen`:'Erledigte entfernt')},null,'Übernehmen')}
 
 /* ---------- Was kann ich kochen? ---------- */
 function cookCheck(d){const ing=(d.ing||[]).map(l=>splitIng(l)[0]);const have=[],miss=[];
@@ -847,7 +847,7 @@ function cookCheck(d){const ing=(d.ing||[]).map(l=>splitIng(l)[0]);const have=[]
   const exp=ing.filter(n=>{const p=inPantry(n);const dd=p&&daysTo(p.exp);return dd!==null&&dd!==undefined&&dd<=2}).length;
   return {have,miss,total:ing.length,pct:ing.length?have.length/ing.length:0,exp}}
 function cookModal(){const list=S.dishes.filter(d=>(d.ing||[]).length).map(d=>({d,c:cookCheck(d)})).sort((a,b)=>(b.c.pct-a.c.pct)||(b.c.exp-a.c.exp)||(a.c.miss.length-b.c.miss.length));
-  modal('Was kann ich kochen?',`${S.pantry.length?'':'<p class="hint warn" style="margin:0">Der Vorrat ist noch leer – trag zuerst ein, was im Kühlschrank ist.</p>'}
+  modal('Was kann ich kochen?',`${S.pantry.length?'':'<p class="hint warn" style="margin:0">Noch nichts eingetragen – trag zuerst bei „Was ist im Kühlschrank“ ein, was da ist.</p>'}
   ${list.length?list.map(({d,c})=>`<div class="ckc"><div class="ckh"><span class="pic sm"${picStyle(d.photo)}>${okImg(d.photo)?'':PLATE}</span><span style="flex:1"><b>${esc(d.name)}</b><small>${c.have.length} von ${c.total} Zutaten da${c.exp?` · verbraucht ${c.exp} bald Ablaufendes`:''}</small></span><span class="pct" style="--p:${Math.round(c.pct*100)}">${Math.round(c.pct*100)}%</span></div>
     ${c.miss.length?`<p class="hint" style="margin:6px 0 0">Fehlt: ${esc(c.miss.join(', '))}</p>`:'<p class="hint" style="margin:6px 0 0;color:#3ddc84">Alles da!</p>'}
     <div class="acts" style="margin-top:8px"><button type="button" class="ghost" data-recopen="${esc(d.id)}">Rezept</button><button type="button" class="ghost" data-plan1="${esc(d.name)}">Einplanen</button>${c.miss.length?`<button type="button" class="ghost" data-missshop="${esc(d.id)}">Fehlendes einkaufen</button>`:''}</div></div>`).join(''):'<p class="empty">Noch keine Rezepte mit Zutaten. Lege Rezepte an oder hol dir KI-Ideen.</p>'}
@@ -862,7 +862,7 @@ let aiUnsub=null,aiRes=[];
 function aiModal(){if(mode!=='fb')return toast('KI-Ideen gehen nur mit Firebase-Verbindung.');
   const items=[...S.pantry].sort((a,b)=>(a.exp||'9').localeCompare(b.exp||'9'));
   modal('KI-Ideen aus Resten',`<p class="hint" style="margin:0">Wähle aus, was weg soll – Ablaufendes ist schon angehakt. Die KI schlägt 3 Gerichte vor.</p>
-  <div class="mini" id="aiitems">${items.length?items.map(p=>{const d=daysTo(p.exp);const on=d!==null&&d<=3;return `<label class="aichip"><input type="checkbox" class="f_ai" value="${esc(p.name)}"${on||items.length<=8?' checked':''}><span>${esc(p.name)}</span></label>`}).join(''):'<span>Vorrat ist leer</span>'}</div>
+  <div class="mini" id="aiitems">${items.length?items.map(p=>{const d=daysTo(p.exp);const on=d!==null&&d<=3;return `<label class="aichip"><input type="checkbox" class="f_ai" value="${esc(p.name)}"${on||items.length<=8?' checked':''}><span>${esc(p.name)}</span></label>`}).join(''):'<span>Noch nichts eingetragen</span>'}</div>
   <label>Weitere Zutaten (optional)<input id="f_more" placeholder="z. B. 3 Eier, halbe Zucchini" autocomplete="off"></label>
   <label>Wünsche (optional)<input id="f_wish" placeholder="z. B. schnell, vegetarisch, kinderfreundlich" autocomplete="off"></label>
   <div class="two"><label>Personen<input type="number" id="f_pp" min="1" max="12" value="${Math.max(2,S.members.length||4)}" inputmode="numeric"></label><label>Max. Zeit<select id="f_tm"><option value="">egal</option><option value="20">20 Min.</option><option value="30" selected>30 Min.</option><option value="45">45 Min.</option><option value="60">1 Std.</option></select></label></div>
@@ -947,7 +947,7 @@ function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
   ${wxCard()}
   <div class="card"><div class="ch"><h3>Geburtstage</h3><a class="lnk" href="#termine">Alle</a></div>${bds.length?bds.map(bdRow).join(''):`<p class="empty" style="margin:0">In den nächsten 30 Tagen hat niemand Geburtstag.</p>`}</div>
   ${xmasCard()}
-  ${expiring().length?`<div class="card" style="border-color:#ffb45a"><div class="ch"><h3>Bald verbrauchen</h3><a class="lnk" href="#vorrat">Vorrat</a></div><div class="mini">${expiring().map(p=>`<span>${esc(p.name)} ${expBadge(p)}</span>`).join('')}</div><div class="bar" style="margin:12px 0 0"><button class="ghost" data-cook style="flex:1">Was kann ich kochen?</button><button class="ghost" data-ai style="flex:1">KI-Ideen</button></div></div>`:''}
+  ${expiring().length?`<div class="card" style="border-color:#ffb45a"><div class="ch"><h3>Bald verbrauchen</h3><a class="lnk" href="#vorrat">Was ist im Kühlschrank</a></div><div class="mini">${expiring().map(p=>`<span>${esc(p.name)} ${expBadge(p)}</span>`).join('')}</div><div class="bar" style="margin:12px 0 0"><button class="ghost" data-cook style="flex:1">Was kann ich kochen?</button><button class="ghost" data-ai style="flex:1">KI-Ideen</button></div></div>`:''}
   <div class="card"><div class="ch"><h3>Einkaufsliste</h3><a class="lnk" href="#einkauf">${open.length} offen</a></div>${shopBanner()}
     ${open.length?`<div class="mini">${open.slice(0,10).map(i=>`<span>${esc(i.name)}</span>`).join('')}${open.length>10?`<span>+${open.length-10}</span>`:''}</div>`:'<p class="empty">Alles erledigt.</p>'}</div>
   </div>`}
@@ -1013,7 +1013,7 @@ function renderMeals(){const end=addD(wk,6);const kw=(()=>{const t=addD(wk,3),j=
   $('#rgrid').innerHTML=lib.map(recipeCard).join('')+'<button class="rc add" data-dish="">+ Rezept</button>';
   const flt=()=>{const q=$('#rq').value.trim().toLowerCase();document.querySelectorAll('.rc[data-n]').forEach(el=>el.hidden=!!q&&!el.dataset.n.includes(q))};$('#rq').oninput=flt;flt()}
 
-function renderShop(){const seg=`<div class="seg" role="tablist"><button data-seg="liste" aria-pressed="${shopTab==='liste'}">Einkaufsliste (${S.items.filter(x=>!x.done).length})</button><button data-seg="vorrat" aria-pressed="${shopTab==='vorrat'}">Vorrat (${S.pantry.length})</button></div>`;
+function renderShop(){const seg=`<div class="seg" role="tablist"><button data-seg="liste" aria-pressed="${shopTab==='liste'}">Einkaufsliste (${S.items.filter(x=>!x.done).length})</button><button data-seg="vorrat" aria-pressed="${shopTab==='vorrat'}">Was ist im Kühlschrank (${S.pantry.length})</button></div>`;
   /* Das Eingabeformular wird nur einmal gebaut – so geht beim Tippen nichts verloren, wenn andere etwas eintragen */
   const parts=(top,form,list,id,add)=>{const el=$('#v-einkauf');if(!$('#'+id)){el.innerHTML='<div id="shtop"></div>'+form+'<div id="shlist"></div>';
       $('#'+id).addEventListener('submit',e=>{e.preventDefault();const f=e.target,[a,b,c]=f.querySelectorAll('input,select'),n=a.value.trim(),q=b.value.trim(),x=c.value;if(!n)return;f.reset();add(n,q,x);a.focus()})}
@@ -1023,7 +1023,7 @@ function renderShop(){const seg=`<div class="seg" role="tablist"><button data-se
   const groups=CATS.map(c=>{const g=it.filter(x=>(CATS.includes(x.cat)?x.cat:'Sonstiges')===c).sort((a,b)=>(a.done-b.done)||((a.t||0)-(b.t||0)));
     return g.length?`<div class="grp"><h3>${c}</h3>${g.map(x=>`<div class="row${x.done?' done':''}" data-it="${esc(x.id)}"><button class="chk" aria-label="${esc(x.name)} abhaken" aria-pressed="${!!x.done}"></button><span class="nm">${esc(x.name)}</span><span class="q">${esc(x.qty)}</span><button class="x" data-rm="${esc(x.id)}" aria-label="${esc(x.name)} entfernen">×</button></div>`).join('')}</div>`:''}).join('');
   parts(seg+`<div class="bar"><h2>Einkaufsliste</h2><span class="hint" style="margin:0">${open} offen${done?` · ${done} erledigt`:''}</span></div>${shopBanner()||'<button class="pri" data-shopgo style="width:100%;margin-bottom:14px">Ich gehe einkaufen</button>'}`,`<form class="addf" id="af"><input id="an" placeholder="Was fehlt? z. B. Milch" aria-label="Artikel" autocomplete="off" enterkeyhint="done"><input id="aq" placeholder="Menge" aria-label="Menge"><select id="ac" aria-label="Kategorie"><option value="">Kategorie auto</option>${CATS.map(c=>`<option>${c}</option>`).join('')}</select><button class="pri">Hinzufügen</button></form>`,`${groups||'<p class="empty">Die Liste ist leer. Artikel oben eintragen oder Zutaten aus dem Speiseplan übernehmen.</p>'}
-  ${done?`<div class="bar clr" style="margin-top:14px"><button class="pri" data-clear style="flex:1">Erledigte in den Vorrat (${done})</button></div>`:''}`,'af',addItem)}
+  ${done?`<div class="bar clr" style="margin-top:14px"><button class="pri" data-clear style="flex:1">Erledigte in den Kühlschrank (${done})</button></div>`:''}`,'af',addItem)}
 
 function addItem(name,qty,cat){const ex=S.items.find(x=>!x.done&&x.name.toLowerCase()===name.toLowerCase());
   if(ex){put('items',ex.id,{...strip(ex),qty:qty?(ex.qty?ex.qty+' + '+qty:qty):ex.qty});return}
@@ -1100,7 +1100,7 @@ function mealModal(key){const[ds,s]=key.split('_'),x=mealOf(ds,s),dn=x?x.dish:''
   mv={...(x?.votes||{})};paintMv()}
 function weekToShop(){let n=0,miss=[];const sk=new Set();for(let i=0;i<7;i++){const ds=ymd(addD(wk,i));['m','a'].forEach(s=>{const x=mealOf(ds,s);if(!x)return;[x.dish,x.dish2].filter(Boolean).forEach(dn=>{const d=dishBy(dn);
     if(!d||!(d.ing||[]).length){miss.push(dn);return}d.ing.forEach(l=>{const[nm,q]=splitIng(l);if(isStaple(nm)||inPantry(nm)){sk.add(nm);return}addItem(nm,q,'');n++})})})}
-  toast(n||sk.size?`${n} Zutaten auf die Einkaufsliste gesetzt`+(sk.size?` · schon im Vorrat: ${[...sk].slice(0,6).join(', ')}`:'')+(miss.length?` · ohne Zutaten: ${[...new Set(miss)].join(', ')}`:''):'Diese Woche sind noch keine Gerichte mit Zutaten eingetragen.')}
+  toast(n||sk.size?`${n} Zutaten auf die Einkaufsliste gesetzt`+(sk.size?` · schon da: ${[...sk].slice(0,6).join(', ')}`:'')+(miss.length?` · ohne Zutaten: ${[...new Set(miss)].join(', ')}`:''):'Diese Woche sind noch keine Gerichte mit Zutaten eingetragen.')}
 
 /* ---------- Bedienung ---------- */
 const shiftMon=n=>{cur=new Date(cur.getFullYear(),cur.getMonth()+n,1);render()};
