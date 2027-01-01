@@ -136,6 +136,12 @@ nav a{position:relative}.ndot{position:absolute;top:6px;right:calc(50% - 20px);w
 .xgift svg,.wst svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.xgift svg{width:32px;height:32px}
 .xcard{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);border-color:rgba(255,90,90,.45);background:linear-gradient(135deg,rgba(190,30,45,.35),rgba(16,23,36,.92))}
 .xcard .xgift{margin-left:0}.xcard b{display:block;font-size:18px}.xcard small{color:#ffd9a8;font-size:13px}
+.trip{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;width:100%;min-height:190px;padding:16px;border:1px solid rgba(105,167,255,.45);border-radius:18px;overflow:hidden;text-align:left;color:#fff;background:linear-gradient(135deg,#1d6fa8,#123a6b 60%,#0d1f3d) center/cover;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.trip.pic1{min-height:240px}@media(min-width:900px){.trip.pic1{min-height:380px}}.trip.pic1::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,10,20,.05) 25%,rgba(5,10,20,.88))}
+.trip>*{position:relative}.trip .tn{font-size:34px;font-weight:900;line-height:1.1;text-shadow:0 2px 10px rgba(0,0,0,.7)}.trip b{font-size:20px;text-shadow:0 1px 6px rgba(0,0,0,.7);overflow-wrap:anywhere}.trip small{font-size:14px;color:#e3edff;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.trip .sun{position:absolute;right:14px;top:14px;width:46px;height:46px;color:#ffd76a}.trip .sun svg,.tr .pic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tr{display:flex;align-items:center;gap:12px;width:100%;padding:10px;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--ink);text-align:left}.tr .pic{flex:none;width:76px;height:58px;border-radius:10px;background:#123a6b center/cover;display:grid;place-items:center;color:#ffd76a}.tr .pic svg{width:30px;height:30px}
+.tr b{display:block;overflow-wrap:anywhere}.tr small{display:block;color:var(--mute);font-size:13px}.tr .tw{flex:1;min-width:0}.tr.old{opacity:.65}
 .xm{border-left:5px solid var(--c)}.xm .dot{background:var(--c)}
 .wish{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);margin-bottom:8px}
 .wish .wt{flex:1 1 200px}.wish b{display:block;font-size:17px}.wish small{display:block;color:var(--mute);font-size:13px}.wish .pa{margin-left:auto;display:flex;gap:6px}
@@ -163,7 +169,7 @@ nav a{position:relative}.ndot{position:absolute;top:6px;right:calc(50% - 20px);w
 nav{display:flex;gap:4px;z-index:6}
 nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mute);text-decoration:none;font-weight:700;font-size:12px;padding:8px 2px;border-radius:14px;min-width:0}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-nav a[hidden]{display:none}@media(max-width:899px){nav.n6 a{font-size:11px;padding:8px 0}}
+nav a[hidden]{display:none}@media(max-width:899px){nav.n6 a{font-size:11px;padding:8px 0}nav.n7{gap:0}nav.n7 a{font-size:10px;letter-spacing:-.3px}}
 nav a[aria-current]{color:#fff;background:linear-gradient(180deg,rgba(47,123,255,.35),rgba(47,123,255,.12));box-shadow:inset 0 0 0 1px rgba(105,167,255,.45)}
 @media(max-width:899px){nav{position:fixed;left:0;right:0;bottom:0;background:var(--carbon);border-top:1px solid rgba(105,167,255,.3);padding:6px 8px calc(6px + var(--sb));box-shadow:0 -8px 30px rgba(0,0,0,.5)}
  main{padding-bottom:calc(150px + var(--sb))!important}}
@@ -293,6 +299,7 @@ textarea{min-height:120px;resize:vertical}
     <a href="#termine" data-v="termine"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>Termine</a>
     <a href="#essen" data-v="essen"><svg viewBox="0 0 24 24"><path d="M7 3v18M4 3v6a3 3 0 0 0 6 0V3M18 21V3c-2.5 1-4 4-4 9h4"/></svg>Essen<i class="ndot" id="ndot" hidden></i></a>
     <a href="#einkauf" data-v="einkauf"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12l2-8H6.2"/></svg>Einkauf</a>
+    <a href="#urlaub" data-v="urlaub"><svg viewBox="0 0 24 24"><path d="M12 12v9M8 21h8M3 12a9 9 0 0 1 18 0zM12 3c-2.5 2.5-3.5 5.5-3.5 9M12 3c2.5 2.5 3.5 5.5 3.5 9"/></svg>Urlaub</a>
     <a href="#weihnachten" data-v="weihnachten" id="nav-xmas" hidden><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 13h18M12 9v12M12 9c-1.5-4-6-4-6-1.5S9.5 9 12 9c2.5 0 6-.5 6-1S13.5 5 12 9"/></svg>Wünsche</a>
   </nav>
 </header>
@@ -303,6 +310,7 @@ textarea{min-height:120px;resize:vertical}
   <section id="v-termine" hidden></section>
   <section id="v-essen" hidden></section>
   <section id="v-einkauf" hidden></section>
+  <section id="v-urlaub" hidden></section>
   <section id="v-weihnachten" hidden></section>
 </main>
 <button class="fab" id="fab" aria-label="Neu">+</button>
@@ -346,7 +354,7 @@ const FB_VERSION = '10.12.2';
 </script>
 <script>
 /* Versionsnummer – bei jeder Änderung erhöhen */
-const APP_VERSION = '1.0.16';
+const APP_VERSION = '1.0.17';
 </script>
 <script>
 {
@@ -751,8 +759,8 @@ function recipeView(id){const d=S.dishes.find(x=>x.id===id);if(!d)return;const b
   <p class="hint">Tippe Zutaten und Schritte an, um sie abzuhaken. Der Bildschirm bleibt beim Kochen an.</p>`,null,null);
   ck.draw=draw;draw();
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(x=>wl=x).catch(()=>{})}catch(e){}}
-let phData=null;
-function dishModal(id){const d=S.dishes.find(x=>x.id===id)||{name:'',ing:[],steps:'',portions:4,time:'',photo:''};phData=okImg(d.photo);
+let phData=null,phMax=560;
+function dishModal(id){const d=S.dishes.find(x=>x.id===id)||{name:'',ing:[],steps:'',portions:4,time:'',photo:''};phData=okImg(d.photo);phMax=560;
   modal(id?'Rezept bearbeiten':'Neues Rezept',`<label>Name<input id="f_n" value="${esc(d.name)}" required autocomplete="off"></label>
   <div class="phbox" id="phbox"></div>
   <div class="two"><label>Portionen<input type="number" id="f_po" min="1" max="30" value="${esc(d.portions||4)}" inputmode="numeric"></label><label>Zeit (Minuten)<input type="number" id="f_ti" min="0" max="600" value="${esc(d.time||'')}" inputmode="numeric" placeholder="z. B. 30"></label></div>
@@ -760,10 +768,10 @@ function dishModal(id){const d=S.dishes.find(x=>x.id===id)||{name:'',ing:[],step
   <label>Zubereitung (ein Schritt pro Zeile)<textarea id="f_st" style="min-height:160px" placeholder="Zwiebeln klein schneiden und anrösten.&#10;Faschiertes dazugeben und braun braten.">${esc(d.steps||'')}</textarea></label>`,
   ()=>{const n=v('f_n');if(!n)return false;put('dishes',id||uid(),{name:n,ing:$('#f_i').value.split('\n').map(l=>l.trim()).filter(Boolean),steps:$('#f_st').value.trim(),portions:Math.max(1,+v('f_po')||4),time:v('f_ti'),photo:phData||''})},id?()=>del('dishes',id):null);
   drawPh()}
-function drawPh(){$('#phbox').innerHTML=(phData?`<img src="${phData}" alt="Foto vom Gericht">`:'')+`<span class="ghost filebtn">${phData?'Foto ändern':'+ Foto'}<input type="file" accept="image/*" id="f_ph" aria-label="Foto wählen"></span>${phData?'<button type="button" class="ghost danger" data-phdel>Entfernen</button>':''}`;
-  $('#f_ph').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{phData=await shrink(f);drawPh()}catch(err){toast('Foto konnte nicht gelesen werden.')}})}
-function shrink(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const M=560,sc=Math.min(1,M/Math.max(img.width,img.height));
-  const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.68))};img.onerror=no;img.src=u})}
+function drawPh(){$('#phbox').innerHTML=(phData?`<img src="${phData}" alt="Gewähltes Foto">`:'')+`<span class="ghost filebtn">${phData?'Foto ändern':'+ Foto'}<input type="file" accept="image/*" id="f_ph" aria-label="Foto wählen"></span>${phData?'<button type="button" class="ghost danger" data-phdel>Entfernen</button>':''}`;
+  $('#f_ph').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{phData=await shrink(f,phMax);drawPh()}catch(err){toast('Foto konnte nicht gelesen werden.')}})}
+function shrink(file,M=560){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const sc=Math.min(1,M/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.68,o=c.toDataURL('image/jpeg',q);while(o.length>6e5&&q>.3)o=c.toDataURL('image/jpeg',q-=.12);ok(o)};img.onerror=no;img.src=u})}
 function recipeCard(x){const has=(x.ing||[]).length||x.steps;return `<button class="rc" data-rec="${esc(x.id)}" data-n="${esc(x.name.toLowerCase())}"><span class="pic"${picStyle(x.photo)}>${okImg(x.photo)?'':PLATE}</span><span class="rt0"><b>${esc(x.name)}</b><small>${x.time?`<span>${esc(x.time)} Min.</span>`:''}${has?'':'<span>kein Rezept</span>'}${rating(x.name)}</small></span></button>`}
 
 /* ---------- Woche automatisch füllen ---------- */
@@ -928,6 +936,42 @@ async function giveWish(id){const w=S.settings.find(x=>x.id===id);if(!w)return;i
 function xmasCard(){if(!xmasOn())return '';const W=wishes(),my=W.filter(w=>w.for===me),done=my.filter(w=>w.giver).length,mine2=W.filter(w=>w.giver===me).length;
   return `<a class="card span xcard" href="#weihnachten"><span class="xgift">${GIFT}</span><span style="flex:1"><b>Weihnachtsliste</b><small>${xmasDays()?`Noch ${xmasDays()} Tage · `:''}${W.length} ${W.length===1?'Wunsch':'Wünsche'} in der Familie${member(me)?` · ${done?`${done} deiner Wünsche ${done===1?'wird':'werden'} erfüllt`:'trag deine Wünsche ein'}`:''}${mine2?` · du erfüllst ${mine2}`:''}</small></span><span class="lnk">Öffnen</span></a>`}
 
+/* ---------- Urlaub ---------- */
+const SUNU='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12v9M8 21h8M3 12a9 9 0 0 1 18 0zM12 3c-2.5 2.5-3.5 5.5-3.5 9M12 3c2.5 2.5 3.5 5.5 3.5 9"/></svg>';
+const dayDiff=(a,b)=>Math.round((parse(a)-parse(b))/864e5);
+const trips=()=>S.settings.filter(x=>x.type==='trip'&&x.from&&x.to).sort((a,b)=>a.from.localeCompare(b.from)||a.to.localeCompare(b.to));
+/* Keine Auswahl = alle. Wer gelöscht wurde, zählt nicht mehr mit. */
+const tripAll=t=>!(Array.isArray(t.whos)&&t.whos.length);
+const travels=(t,id)=>!!member(id)&&(tripAll(t)||t.whos.includes(id));
+const tripWho=t=>tripAll(t)?'Alle':t.whos.filter(id=>member(id)).map(id=>member(id).name).join(', ')||'niemand';
+const tripDates=t=>{const o={day:'numeric',month:'short',year:'numeric'};return t.from===t.to?fmt(parse(t.from),o):fmt(parse(t.from),{day:'numeric',month:'short',...(t.from.slice(0,4)===t.to.slice(0,4)?{}:{year:'numeric'})})+' – '+fmt(parse(t.to),o)};
+function tripCount(t){const d=dayDiff(t.from,today);if(d>1)return `Noch ${d} Tage`;if(d===1)return 'Morgen geht’s los!';
+  const n=dayDiff(t.to,t.from)+1,k=1-d;return d===0?'Heute geht’s los!':k===n?'Letzter Urlaubstag':`Tag ${k} von ${n}`}
+const tripHero=t=>`<button class="trip span${okImg(t.photo)?' pic1':''}" data-trip="${esc(t.id)}"${picStyle(t.photo)}>${okImg(t.photo)?'':`<span class="sun">${SUNU}</span>`}<span class="tn">${tripCount(t)}</span><b>${esc(t.title)}</b><small>${esc(tripDates(t))}</small><small>${esc(tripWho(t))}${t.note?' · '+esc(t.note):''}</small></button>`;
+const tripRow=(t,cd)=>`<button class="tr${t.to<today?' old':''}" data-trip="${esc(t.id)}"><span class="pic"${picStyle(t.photo)}>${okImg(t.photo)?'':SUNU}</span><span class="tw"><b>${esc(t.title)}</b><small>${esc(tripDates(t))}</small><small>${esc(tripWho(t))}</small>${cd?`<small style="color:#ffd76a;font-weight:800">${tripCount(t)}</small>`:''}</span></button>`;
+/* Startseite: Countdown nur für Mitreisende */
+function tripCard(){const l=trips().filter(t=>t.to>=today&&travels(t,me));if(!l.length)return '';
+  return tripHero(l[0])+(l.length>1?`<div class="card span"><div class="ch"><h3>Danach</h3><a class="lnk" href="#urlaub">Alle Urlaube</a></div>${l.slice(1,4).map(t=>tripRow(t,true)).join('')}</div>`:'')}
+function renderTrips(){const all=trips(),next=all.filter(t=>t.to>=today),old=all.filter(t=>t.to<today).reverse();
+  const open=$('#v-urlaub details')?.open;
+  $('#v-urlaub').innerHTML=`<div class="bar"><h2 style="flex:1">Urlaub</h2><button class="pri" data-trip="">+ Urlaub</button></div>
+  ${member(me)?'':'<p class="hint warn" style="margin:0 0 12px">Wähle unter Zahnrad → „Ich bin“ deinen Namen, dann siehst du den Countdown zu deinen Urlauben.</p>'}
+  <div class="home">${next.map(t=>travels(t,me)?tripHero(t):`<div class="span">${tripRow(t,false)}</div>`).join('')||'<p class="empty">Noch kein Urlaub geplant.</p>'}</div>
+  <p class="hint" style="margin-top:12px">Den Countdown sehen nur die Mitreisenden. Zum Ändern antippen.</p>
+  ${old.length?`<details class="wxmore"${open?' open':''}><summary>Vergangene Urlaube (${old.length})</summary>${old.map(t=>tripRow(t,false)).join('')}</details>`:''}`}
+function tripModal(id){const t=S.settings.find(x=>x.id===id&&x.type==='trip')||{title:'',from:'',to:'',whos:member(me)?[me]:[],note:'',photo:''};phData=okImg(t.photo);phMax=1000;
+  const all=tripAll(t),on=m=>!all&&t.whos.includes(m);
+  modal(id?'Urlaub ändern':'Neuer Urlaub',`<label>Wohin?<input id="f_n" value="${esc(t.title)}" required maxlength="80" placeholder="z. B. Italien – Caorle" autocomplete="off"></label>
+  <div class="two"><label>Von<input type="date" id="f_d" value="${esc(t.from)}" required></label><label>Bis<input type="date" id="f_x" value="${esc(t.to)}" min="${esc(t.from)}" required></label></div>
+  <div><span style="font-size:14px;font-weight:700;color:#c5d3ec">Wer fährt mit?</span><div class="whopick" id="f_w"><button type="button" class="chip" data-wpick="" aria-pressed="${all}" style="padding-left:14px">Alle</button>${S.members.map(m=>`<button type="button" class="chip" data-wpick="${esc(m.id)}" aria-pressed="${on(m.id)}" style="--c:${okC(m.color)}"><span class="dot"></span>${esc(m.name)}</button>`).join('')}</div></div>
+  <div><span style="font-size:14px;font-weight:700;color:#c5d3ec">Bild (optional)</span><div class="phbox" id="phbox" style="margin-top:6px"></div></div>
+  <label>Notiz (optional)<input id="f_o" value="${esc(t.note||'')}" maxlength="200" placeholder="z. B. Abfahrt 5 Uhr" autocomplete="off"></label>`,
+  ()=>{const n=v('f_n'),a=v('f_d'),b=v('f_x');if(!n||!a||!b)return false;if(b<a){toast('„Bis“ liegt vor „Von“.');return false}
+    const whos=[...document.querySelectorAll('#f_w [data-wpick]')].filter(x=>x.dataset.wpick&&x.getAttribute('aria-pressed')==='true').map(x=>x.dataset.wpick);
+    const d={type:'trip',title:n,from:a,to:b,whos,note:v('f_o'),photo:phData||''};
+    if(id)patch('settings',id,d);else put('settings','trip-'+uid(),{...d,t:Date.now()});toast('Urlaub gespeichert')},id?()=>del('settings',id):null);
+  drawPh();$('#f_d').addEventListener('change',()=>{const a=v('f_d'),x=$('#f_x');x.min=a;if(a&&(!x.value||x.value<a))x.value=a})}
+
 /* ---------- Startseite ---------- */
 function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
   const greet=(h<11?'Guten Morgen':h<17?'Hallo':'Guten Abend')+(nm?`, ${nm}`:'');
@@ -940,6 +984,7 @@ function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
   <div class="hello span"><h2>${esc(greet)}</h2><p>${esc(fmt(new Date(),{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p></div>
   ${FIREBASE_CONFIG&&S.members.length&&!pushOn()?`<div class="card span" style="border-color:#f2a541"><div class="ch"><h3>Mitteilungen sind auf diesem Gerät aus</h3></div><p style="margin:0 0 12px">${isIOS&&!standalone?'Am iPhone gehen Mitteilungen nur, wenn die App über Teilen → „Zum Home-Bildschirm“ installiert ist und vom Stadler-Icon aus geöffnet wird.':'Damit Nachrichten auch ankommen, wenn die App geschlossen ist, hier einschalten.'}</p>${isIOS&&!standalone?'':'<button class="pri" data-pushon>Mitteilungen einschalten</button>'}</div>`:''}
   ${S.members.length?'':`<div class="card span" style="border-color:var(--blue2)"><div class="ch"><h3>Willkommen!</h3></div><p style="margin:0 0 12px">Legt zuerst eure Familienmitglieder an – jede Person bekommt eine eigene Farbe für Termine, Essen und Bewertungen.</p><button class="pri" data-mem="">+ Person hinzufügen</button></div>`}
+  ${tripCard()}
   <div class="card"><div class="ch"><h3>Kalender · heute</h3><a class="lnk" href="#kalender">Kalender</a></div><div class="list">${tdy.length?tdy.map(evItem).join(''):'<p class="empty">Heute keine Termine.</p>'}</div>
     ${tmr.length?`<h3 class="grp-h" style="margin:14px 0 8px">Morgen</h3><div class="list">${tmr.map(evItem).join('')}</div>`:''}</div>
   <div class="card"><div class="ch"><h3>Speiseplan · heute</h3><a class="lnk" href="#essen">Wochenplan</a></div><div class="hm">${mealRow('m','Mittag')}${mealRow('a','Abend')}</div>
@@ -952,19 +997,19 @@ function renderHome(){const h=new Date().getHours(),nm=member(me)?.name;
     ${open.length?`<div class="mini">${open.slice(0,10).map(i=>`<span>${esc(i.name)}</span>`).join('')}${open.length>10?`<span>+${open.length-10}</span>`:''}</div>`:'<p class="empty">Alles erledigt.</p>'}</div>
   </div>`}
 
-const VIEWS=['heute','kalender','termine','essen','einkauf','weihnachten'];
+const VIEWS=['heute','kalender','termine','essen','einkauf','urlaub','weihnachten'];
 function view(){const v=location.hash.slice(1);if(v==='vorrat'){shopTab='vorrat';return 'einkauf'}return VIEWS.includes(v)?v:'heute'}
 function render(){const v=view();checkNews();
-  {const xo=xmasOn();$('#nav-xmas').hidden=!xo;document.querySelector('nav').classList.toggle('n6',xo)}
+  {const xo=xmasOn();$('#nav-xmas').hidden=!xo;document.querySelector('nav').classList.add('n6');document.querySelector('nav').classList.toggle('n7',xo)}
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
   VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
-  $('#fab').hidden=v==='essen'||v==='weihnachten';$('#members').hidden=v==='heute'||v==='weihnachten';
+  $('#fab').hidden=['essen','weihnachten','urlaub'].includes(v);$('#members').hidden=['heute','weihnachten','urlaub'].includes(v);
   $('#fab').setAttribute('aria-label',v==='einkauf'?'Artikel hinzufügen':'Termin eintragen');
   const f=v==='termine',ef=v==='essen'&&S.members.length;
   $('#members').innerHTML=(f?`<button class="chip${flt?'':' on'}" data-flt="" style="padding-left:14px">Alle</button>`:'')+(ef?'<span class="melabel">Ich bin:</span>':'')+
     S.members.map(m=>`<button class="chip${f&&flt===m.id||ef&&me===m.id?' on':''}" ${f?'data-flt':ef?'data-me':'data-mem'}="${esc(m.id)}" style="--c:${okC(m.color)}"${ef?` aria-pressed="${me===m.id}"`:''}><span class="dot"></span>${esc(m.name)}</button>`).join('')+
     (f||ef?'':`<button class="chip add" data-mem="">+ Person${S.members.length?'':' hinzufügen'}</button>`);
-  if(v==='heute')renderHome();else if(v==='kalender')renderCal();else if(v==='termine')renderNext();else if(v==='essen')renderMeals();else if(v==='weihnachten')renderXmas();else renderShop()}
+  if(v==='heute')renderHome();else if(v==='kalender')renderCal();else if(v==='termine')renderNext();else if(v==='essen')renderMeals();else if(v==='weihnachten')renderXmas();else if(v==='urlaub')renderTrips();else renderShop()}
 
 function renderCal(){const y=cur.getFullYear(),m=cur.getMonth();
   const start=monday(new Date(y,m,1)),last=new Date(y,m+1,0);let cells='',d=start;
@@ -1130,6 +1175,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,.row');if
   else if('plan' in D)planModal();
   else if('shopgo' in D)shopModal();
   else if('wadd' in D)wishModal('',D.wadd);
+  else if('trip' in D)tripModal(D.trip);
   else if(D.wedit)wishModal(D.wedit);
   else if(D.wgive)giveWish(D.wgive);
   else if('pushon' in D)enablePush(false);
